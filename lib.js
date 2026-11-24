@@ -14,6 +14,16 @@ export function normalizeDomain(input) {
   return domain;
 }
 
+export function normalizeTarget(input) {
+  if (typeof input !== 'string' || input.length > 259) throw new InspectionError('INVALID_DOMAIN');
+  const parts = input.trim().split(':');
+  if (parts.length > 2) throw new InspectionError('INVALID_DOMAIN');
+  const domain = normalizeDomain(parts[0]);
+  if (parts.length === 1) return { domain, port: 443 };
+  if (!/^\d{1,5}$/.test(parts[1]) || Number(parts[1]) < 1 || Number(parts[1]) > 65535) throw new InspectionError('INVALID_PORT');
+  return { domain, port: Number(parts[1]) };
+}
+
 // Only public addresses are dialed. Pinning resolved addresses prevents DNS rebinding.
 export function isPublicIPv4(address) {
   if (isIP(address) !== 4) return false;

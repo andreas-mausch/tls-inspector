@@ -44,6 +44,7 @@ test('handles failed DNS, deadlines and one usable family', async () => {
 
 test('maps network failures without confusing them with certificate validation', () => {
   assert.equal(tlsConnectionError({ code: 'ERR_SSL_DH_KEY_TOO_SMALL' }).code, 'TLS_DH_TOO_SMALL');
+  assert.equal(tlsConnectionError({ code: 'ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION' }).code, 'TLS_VERSION_UNSUPPORTED');
   assert.equal(tlsConnectionError({ code: 'ECONNRESET' }).code, 'TLS_CONNECTION_RESET');
   assert.equal(tlsConnectionError({ code: 'ECONNREFUSED' }).code, 'TLS_CONNECTION_REFUSED');
   assert.equal(tlsConnectionError({ errors: [{ code: 'ENETUNREACH' }, { code: 'ECONNREFUSED' }] }).code, 'TLS_UNREACHABLE');

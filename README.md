@@ -17,7 +17,7 @@ Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browse
 
 ## Funktionen
 
-- Domainnamen als Eingabe. Beim Einfügen einer vollständigen HTTP-/HTTPS-URL übernimmt ein Frontend-Paste-Handler sofort nur den Hostnamen ins Feld, ohne Anfrage an den Server. Pfad, Query und Fragment werden ignoriert; normale Domain-Pastes bleiben unverändert. Die TLS-Prüfung erfolgt immer auf Port 443, auch nach dem Einfügen einer HTTP-URL. Zugangsdaten, IP-Literale und nicht unterstützte Ports werden nicht automatisch übernommen. Die API akzeptiert weiterhin nur Domainnamen, keine URLs.
+- Domainnamen mit optionalem Port (1–65535) als Eingabe, z. B. `tls-v1-1.badssl.com:1011`. Standard ist Port 443. Eingefügte HTTP-/HTTPS-URLs werden sofort auf Hostname und expliziten Port reduziert; Pfad, Query und Fragment werden ignoriert. Ohne expliziten Port gilt auch bei HTTP-URLs 443. Zugangsdaten und IP-Literale werden nicht automatisch übernommen. Die API akzeptiert `domain:port`, keine URLs; es werden ausschließlich TLS-Handshakes gesendet.
 - TLS-Handshake mit SNI und Hostnamenprüfung, lokale Vertrauensprüfung, Laufzeit und Resttage
 - Zertifikatskette, Subject, Issuer, SANs, Seriennummer, Signatur- und Schlüsselalgorithmus
 - SHA-256/-512/-1-Fingerabdrücke, Key Usage, vollständige OpenSSL-Erweiterungen und PEM-Export
@@ -42,7 +42,9 @@ Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browse
 
 ## Grenzen und Betrieb
 
-Öffentliche IPv4- und IPv6-Domains auf Port 443. A- und AAAA-Einträge werden parallel aufgelöst, geprüft und für den TLS-Verbindungsaufbau festgesetzt (Schutz vor DNS-Rebinding). Node.js verwendet Happy Eyeballs mit einem Familien-Fallback nach 250 ms und einem Gesamt-Verbindungslimit von 8 Sekunden. Fehlt eine Adressfamilie, kann die andere verwendet werden. Es wird ein erreichbarer Verbindungsweg geprüft, nicht jedes IPv4-/IPv6-Ziel separat; unterschiedliche Zertifikate pro Ziel werden daher nicht vollständig erfasst. Die verwendete Adresse und Familie stehen im Verbindungs-Tab und in `connection.address` / `connection.family`.
+Öffentliche IPv4- und IPv6-Domains auf einem frei wählbaren Port (Standard 443). A- und AAAA-Einträge werden parallel aufgelöst, geprüft und für den TLS-Verbindungsaufbau festgesetzt (Schutz vor DNS-Rebinding). Node.js verwendet Happy Eyeballs mit einem Familien-Fallback nach 250 ms und einem Gesamt-Verbindungslimit von 8 Sekunden. Fehlt eine Adressfamilie, kann die andere verwendet werden. Es wird ein erreichbarer Verbindungsweg geprüft, nicht jedes IPv4-/IPv6-Ziel separat; unterschiedliche Zertifikate pro Ziel werden daher nicht vollständig erfasst. Die verwendete Adresse und Familie stehen im Verbindungs-Tab und in `connection.address` / `connection.family`.
+
+Es wird mindestens TLS 1.2 verlangt. Bei einem fehlgeschlagenen Handshake zeigt „Verbindung“ bekannte Endpunktdaten und die Fehlerursache; nicht ausgehandelte Werte bleiben nicht verfügbar. Beliebige Zielports erhöhen das Missbrauchsrisiko als Portscanner: Bei öffentlichem Betrieb zusätzlich Port-Allowlist/Egress-Regeln und strenge Zugriffslimits vorsehen.
 
 Sobald ein zurückgegebener A-/AAAA-Eintrag privat oder reserviert ist, bleibt die Domain gesperrt — auch bei gemischten öffentlichen/privaten Antworten. IPv6 erlaubt konservativ reguläres Global Unicast (`2000::/3`) ohne spezielle Protokoll-, Dokumentations- und 6to4-Bereiche. Loopback, ULA, Link-Local, Multicast, IPv4-Mapped-Adressen und NAT64/Übergangsadressen werden nicht zugelassen. Dual-Stack hebt den Schutz für Split-DNS-/LAN-Ziele nicht auf. Keine OCSP-/CRL-Sperrprüfung, kein CT-Check und kein vollständiger TLS-Sicherheitsscan. Vertrauen entspricht dem lokalen Node.js-Truststore, nicht zwingend jedem Browser. Keine Aussage zur Seriosität einer Website.
 

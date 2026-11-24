@@ -7,6 +7,7 @@ export function tlsConnectionError(error) {
   if (error instanceof InspectionError) return error;
   const codes = [error?.code, ...(error?.errors || []).map(item => item.code)];
   if (codes.includes('ERR_SSL_DH_KEY_TOO_SMALL')) return new InspectionError('TLS_DH_TOO_SMALL');
+  if (codes.some(code => ['ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION', 'ERR_SSL_UNSUPPORTED_PROTOCOL', 'ERR_SSL_VERSION_TOO_LOW'].includes(code))) return new InspectionError('TLS_VERSION_UNSUPPORTED');
   if (codes.includes('ECONNRESET')) return new InspectionError('TLS_CONNECTION_RESET');
   if (codes.some(code => ['ENETUNREACH', 'EHOSTUNREACH', 'EADDRNOTAVAIL'].includes(code))) return new InspectionError('TLS_UNREACHABLE');
   if (codes.includes('ECONNREFUSED')) return new InspectionError('TLS_CONNECTION_REFUSED');

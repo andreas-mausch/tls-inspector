@@ -182,13 +182,13 @@ try {
     await page.locator('#reset').click();
     response = { error: { code: 'TLS_DH_TOO_SMALL' }, partial: {
       domain: 'example.com', checkedAt: fixture.checkedAt, certificates: [],
-      connection: { handshakeComplete: false, address: '1.1.1.1', family: 'IPv4', port: 443,
+      connection: { handshakeComplete: false, address: '1.1.1.1', family: 'IPv4', port: 1011,
         errorCode: 'TLS_DH_TOO_SMALL', technicalError: 'ERR_SSL_DH_KEY_TOO_SMALL' }
     } };
     await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
     await page.locator('#panel-connection').getByText('ERR_SSL_DH_KEY_TOO_SMALL', { exact: true }).waitFor();
     assert.equal(await page.locator('#tab-connection').getAttribute('aria-selected'), 'true');
-    assert.match(await page.locator('#panel-connection').innerText(), /1\.1\.1\.1:443/);
+    assert.match(await page.locator('#panel-connection').innerText(), /1\.1\.1\.1:1011/);
     assert.match(await page.locator('#panel-connection').innerText(), /Diffie-Hellman \(DH\)/);
     assert.equal(await page.locator('#panel-connection .exchange-status[data-status="warning"]').count(), 1);
     assert.equal(await page.locator('[data-action="export"]').isDisabled(), true);

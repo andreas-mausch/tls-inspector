@@ -2,7 +2,7 @@ import http from 'node:http';
 import { X509Certificate } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { normalizeDomain, classifyPolicies, InspectionError } from './lib.js';
+import { normalizeTarget, classifyPolicies, InspectionError } from './lib.js';
 import { resolvePublicAddresses, connectTls } from './network.js';
 import { assessCertificates } from './certificate-assessment.js';
 import { locales } from './public/i18n.js';
@@ -26,10 +26,10 @@ function opensslText(pem) {
   });
 }
 
-async function inspect(domain) {
+async function inspect({ domain, port }) {
   const addresses = await resolvePublicAddresses(domain);
   let result;
-  try { result = await connectTls(domain, addresses); }
+  try { result = await connectTls(domain, addresses, { port }); }
   catch (error) {
     if (error.connection) error.partial = { domain, checkedAt: new Date().toISOString(), connection: error.connection, certificates: [] };
     throw error;
@@ -76,7 +76,7 @@ const server = http.createServer(async (req, res) => {
     rates.set(ip, rate);
     if (active >= 8 || rate.count > 20) { res.writeHead(429); res.end(JSON.stringify({ error: { code: 'RATE_LIMITED' } })); return; }
     active++;
-    try { res.end(JSON.stringify(await inspect(normalizeDomain(url.searchParams.get('domain'))))); }
+    try { res.end(JSON.stringify(await inspect(normalizeTarget(url.searchParams.get('domain'))))); }
     catch (error) { res.writeHead(400); res.end(JSON.stringify({ error: { code: error instanceof InspectionError ? error.code : 'CHECK_FAILED' }, ...(error.partial ? { partial: error.partial } : {}) })); }
     finally { active--; }
     return;
