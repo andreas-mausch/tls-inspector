@@ -25,6 +25,11 @@ Exports never overwrite existing files.
 `;
 
 let options;
+const reportOptions = stream => ({
+  lang: options?.values.lang, verbose: options?.values.verbose,
+  width: stream.columns || 80,
+  color: Boolean(stream.isTTY && !options?.values['no-color'] && !('NO_COLOR' in process.env) && process.env.TERM !== 'dumb')
+});
 try {
   options = parseArgs({ allowPositionals: true, options: {
     lang: { type: 'string', default: 'de' }, json: { type: 'boolean' }, verbose: { type: 'boolean' },
@@ -44,11 +49,7 @@ try {
     for (const [option, pem] of [['export-chain', serverChainPem(result.certificates)], ['export-leaf', result.certificates[0].pem]]) {
       if (options.values[option]) await writeFile(options.values[option], pem, { flag: 'wx', mode: 0o600 });
     }
-    process.stdout.write(options.values.json ? `${JSON.stringify(result, null, 2)}\n` : formatReport(result, {
-      lang: options.values.lang, verbose: options.values.verbose,
-      width: process.stdout.columns || 80,
-      color: Boolean(process.stdout.isTTY && !options.values['no-color'] && !('NO_COLOR' in process.env) && process.env.TERM !== 'dumb')
-    }));
+    process.stdout.write(options.values.json ? `${JSON.stringify(result, null, 2)}\n` : formatReport(result, reportOptions(process.stdout)));
     process.exitCode = result.connection.authorized && result.connection.hostnameMatches && result.validity.validNow ? 0 : 1;
   }
 } catch (error) {
@@ -56,7 +57,7 @@ try {
   if (options?.values.json) process.stdout.write(`${JSON.stringify({ error: { code }, ...(error.partial ? { partial: error.partial } : {}) }, null, 2)}\n`);
   else {
     process.stderr.write(`TLS Inspector: ${terminalText(code)}\n`);
-    if (error.partial) process.stderr.write(formatReport(error.partial, { lang: options?.values.lang }));
+    if (error.partial) process.stderr.write(formatReport(error.partial, reportOptions(process.stderr)));
     if (!options || code === 'INVALID_ARGUMENTS') process.stderr.write(help);
   }
   process.exitCode = 2;

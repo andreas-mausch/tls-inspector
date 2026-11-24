@@ -100,3 +100,13 @@ test('OpenSSL verification shows OK on success and code and depth only on failur
   assert.match(formatReport(result, { color: true }), /\x1b\[31;1m  OpenSSL-Kettenprüfung: 10 · certificate has expired · Tiefe 1/);
   assert.match(formatReport(result, { lang: 'en' }), /OpenSSL chain verification: 10 · certificate has expired · depth 1/);
 });
+
+test('partial handshake failure reports highlight the verdict and error in red', () => {
+  const partial = { domain: 'dh480.badssl.com', connection: {
+    handshakeComplete: false, errorCode: 'TLS_DH_TOO_SMALL', port: 443
+  }, certificates: [] };
+  const report = formatReport(partial, { color: true });
+  assert.match(report.split('\n')[1], /\x1b\[31;1m! Zertifikatsprüfung nicht bestanden · TLS_DH_TOO_SMALL\x1b\[0m/);
+  assert.match(report, /\x1b\[31;1m  Fehler: TLS_DH_TOO_SMALL\x1b\[0m/);
+  assert.ok(!formatReport(partial, { color: false }).includes('\x1b'));
+});
