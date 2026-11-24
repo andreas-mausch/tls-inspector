@@ -115,7 +115,37 @@ document.querySelectorAll('.tab').forEach(button => {
   });
 });
 
+function selectCertificate(index) {
+  selectedCertificate = index;
+  selectedField = 0;
+  renderDetails();
+  $('#panel-chain').querySelectorAll('[data-certificate]').forEach(button => {
+    const selected = Number(button.dataset.certificate) === index;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+}
+
+function renderCertificateContext() {
+  let context = $('#certificate-context');
+  if (!context) {
+    context = document.createElement('div'); context.id = 'certificate-context'; context.className = 'certificate-context';
+    $('#panel-details').prepend(context);
+  }
+  const cert = result.certificates[selectedCertificate];
+  context.innerHTML = `<div class="context-heading">${text('selectedCertificate')}</div><strong class="context-name">${escape(commonName(cert.subject))}</strong><p class="context-position">${text(selectedCertificate === 0 ? 'serverCertificate' : cert.ca ? 'ca' : 'issuerCertificate')} · ${text('chainPosition', { position: selectedCertificate + 1, total: result.certificates.length })}</p><nav aria-label="${text('certificateNavigation')}"><ol class="certificate-breadcrumb">${result.certificates.map((item, index) => `<li><button type="button" data-context-certificate="${index}" aria-pressed="${index === selectedCertificate}"${index === selectedCertificate ? ' aria-current="true"' : ''}>${escape(commonName(item.subject))}</button></li>`).join('')}</ol></nav>`;
+  context.querySelectorAll('[data-context-certificate]').forEach(button => {
+    button.addEventListener('click', () => {
+      const index = Number(button.dataset.contextCertificate);
+      selectCertificate(index);
+      // Rendering replaces the breadcrumb buttons; restore keyboard focus.
+      context.querySelector(`[data-context-certificate="${index}"]`).focus();
+    });
+  });
+}
+
 function renderDetails() {
+  renderCertificateContext();
   const cert = result.certificates[selectedCertificate];
   const fields = [
     ['version', t('fullViewHint')], ['serial', cert.serialNumber], ['signature', cert.signatureAlgorithm || t('unknown')], ['issuer', cert.issuer],
@@ -151,8 +181,8 @@ function render() {
   renderDetails();
   $('#panel-chain').innerHTML = `<h2 class="chain-heading">${text('chainHeading')}</h2><ul class="chain-list">${result.certificates.map((item, index) => ({ item, index })).reverse().map(({ item, index }) => `<li><button data-certificate="${index}" class="${index === selectedCertificate ? 'active' : ''}">▤ &nbsp; ${escape(commonName(item.subject))}</button><small>${text(index === 0 ? 'serverCertificate' : item.ca ? 'ca' : 'issuerCertificate')} · ${text('until', { date: date(item.validTo) })}</small></li>`).join('')}</ul><p class="notice">${text('chainNotice')}</p><div id="chain-status">${properties([['chainStatus', connection.authorized ? t('chainTrusted') : connection.authorizationError]])}</div>`;
   $('#panel-chain').querySelectorAll('[data-certificate]').forEach(button => button.addEventListener('click', () => {
-    selectedCertificate = Number(button.dataset.certificate); selectedField = 0; renderDetails();
-    $('#panel-chain').querySelectorAll('button').forEach(other => other.classList.toggle('active', other === button)); switchTab('details');
+    selectCertificate(Number(button.dataset.certificate));
+    switchTab('details', true);
   }));
   $('#panel-connection').innerHTML = `<h2 class="connection-heading">${text('connectionHeading')}</h2>${properties([
     ['sni', result.domain], ['address', `${connection.address}:${connection.port}`], ['protocol', connection.protocol],

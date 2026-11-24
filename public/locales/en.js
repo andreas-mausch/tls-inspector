@@ -1,4 +1,6 @@
 export default {
+  selectedCertificate: 'Selected certificate', chainPosition: 'Position {position} of {total} · Server → issuer',
+  certificateNavigation: 'Select a certificate in the chain',
   applicationMenu: 'Application menu', helpScope: 'What is checked?', helpValidation: 'DV, OV and EV explained', close: 'Close',
   scopeDescription: 'The inspection server connects to the domain on port 443 using TLS. It checks the hostname, date validity and trust according to its local trust store. Certificate details and the negotiated connection are displayed.',
   validationHelpNote: 'DV, OV and EV describe the extent of identity verification by the issuer, not encryption strength or website legitimacy. Classification uses standardized policy OIDs. Without these, the result is “Unknown”.',

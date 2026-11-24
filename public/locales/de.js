@@ -1,4 +1,6 @@
 export default {
+  selectedCertificate: 'Ausgewähltes Zertifikat', chainPosition: 'Position {position} von {total} · Server → Aussteller',
+  certificateNavigation: 'Zertifikat in der Kette auswählen',
   applicationMenu: 'Anwendungsmenü', helpScope: 'Was wird geprüft?', helpValidation: 'DV, OV und EV erklärt', close: 'Schließen',
   scopeDescription: 'Der Prüfserver baut eine TLS-Verbindung zur Domain auf Port 443 auf. Er prüft die Übereinstimmung des Domainnamens, die zeitliche Gültigkeit und das Vertrauen gemäß seinem lokalen Truststore. Zertifikatsdetails und die ausgehandelte Verbindung werden angezeigt.',
   validationHelpNote: 'DV, OV und EV beschreiben den Umfang der Identitätsprüfung durch den Aussteller, nicht die Stärke der Verschlüsselung oder die Seriosität einer Website. Die Zuordnung erfolgt anhand standardisierter Policy-OIDs. Fehlen diese, wird „Unbekannt“ angezeigt.',
