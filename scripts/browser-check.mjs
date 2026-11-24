@@ -77,6 +77,17 @@ try {
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/${width}-${locale}-${tab}.png`, fullPage: true });
     }
     if (width === 320) assert.match(await page.locator('#panel-connection').innerText(), /\[2606:4700:4700::1111\]:443/);
+    assert.equal(await page.locator('#panel-connection .exchange-status[data-status="yes"]').count(), 2);
+    const positiveColors = await page.locator('#panel-connection .exchange-status[data-status="yes"]').first().evaluate(element => {
+      const style = getComputedStyle(element);
+      return [style.backgroundColor, style.borderTopColor, style.color];
+    });
+    const checkColors = await page.locator('.check-card.passed').first().evaluate(element => {
+      const style = getComputedStyle(element);
+      return [style.backgroundColor, style.borderTopColor, getComputedStyle(element.querySelector('div > span')).color];
+    });
+    assert.deepEqual(positiveColors, checkColors, 'Use the same green palette for positive checks and exchange badges');
+    assert.match(await page.locator('#panel-connection').innerText(), /Schlüsselaushandlung|Key exchange/);
     await page.locator('#tab-chain').click();
     await page.locator('[data-certificate="1"]').click();
     assert.equal(await page.locator('#tab-chain').getAttribute('aria-selected'), 'true', 'Selection must stay in chain view');

@@ -51,6 +51,7 @@ const assets = { '/': ['index.html', 'text/html; charset=utf-8'], '/style.css': 
 assets['/favicon.svg'] = ['favicon.svg', 'image/svg+xml'];
 assets['/input.js'] = ['input.js', 'text/javascript; charset=utf-8'];
 assets['/dates.js'] = ['dates.js', 'text/javascript; charset=utf-8'];
+assets['/key-exchange.js'] = ['key-exchange.js', 'text/javascript; charset=utf-8'];
 assets['/i18n.js'] = ['i18n.js', 'text/javascript; charset=utf-8'];
 for (const locale of Object.keys(locales)) assets[`/locales/${locale}.js`] = [`locales/${locale}.js`, 'text/javascript; charset=utf-8'];
 const server = http.createServer(async (req, res) => {

@@ -1,6 +1,7 @@
 import { locales, fallbackLocale, resolveLocale, translate } from './i18n.js';
 import { domainFromPastedUrl } from './input.js';
 import { certificateDate } from './dates.js';
+import { keyExchangeProperties, keyExchangeDescription } from './key-exchange.js';
 
 const $ = selector => document.querySelector(selector);
 $('#domain').addEventListener('paste', event => {
@@ -250,6 +251,11 @@ function render() {
   const ipv6 = connection.family === 'IPv6' || connection.address.includes(':');
   const endpoint = `${ipv6 ? `[${connection.address}]` : connection.address}:${connection.port}`;
   $('#panel-connection').innerHTML = `<header class="panel-heading"><div><h2>${text('connectionHeading')}</h2><p class="panel-description">${text('connectionHint')}</p></div></header><div class="connection-hero"><div><span class="eyebrow">${text('protocol')}</span><strong>${escape(connection.protocol)}</strong></div><div><span class="eyebrow">${text('alpn')}</span><strong>${escape(connection.alpn || t('notNegotiated'))}</strong></div></div><div class="connection-groups"><section class="connection-section"><h3>${text('endpointGroup')}</h3>${dataRows([['sni', result.domain], ['address', endpoint, true], ['addressFamily', ipv6 ? 'IPv6' : 'IPv4'], ['checkedAt', date(result.checkedAt)]])}</section><section class="connection-section"><h3>${text('cryptoGroup')}</h3>${dataRows([['cipher', connection.cipher.standardName || connection.cipher.name, true], ['ephemeral', connection.ephemeralKey ? [connection.ephemeralKey.name || connection.ephemeralKey.type, connection.ephemeralKey.size ? `${connection.ephemeralKey.size} bit` : null].filter(Boolean).join(' · ') : t('none'), true]])}</section></div>`;
+  if (connection.ephemeralKey) {
+    const features = keyExchangeProperties(connection.ephemeralKey);
+    $('#panel-connection .connection-section:last-child').insertAdjacentHTML('beforeend', `<p class="notice key-exchange-description">${text(keyExchangeDescription(connection.ephemeralKey))}</p>`);
+    $('#panel-connection .connection-section:last-child').insertAdjacentHTML('beforeend', `<div class="key-exchange-properties">${[['postQuantumExchange', features.postQuantum], ['hybridExchange', features.hybrid]].map(([label, status]) => `<span class="exchange-status" data-status="${status}" aria-label="${text(label)}: ${text(status)}">${text(label)}${status === 'yes' ? '' : `: ${text(status)}`}</span>`).join('')}</div><p class="notice">${text('postQuantumScope')}</p>`);
+  }
   switchTab(currentTab);
 }
 
