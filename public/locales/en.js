@@ -25,7 +25,7 @@ export default {
   policyGroup: 'Usage & policies', policyHint: 'Validation type, key usage and policy OIDs',
   fingerprintGroup: 'Fingerprints', fingerprintHint: 'SHA-256, SHA-512 and SHA-1 for identification',
   rawGroup: 'Original certificate', rawHint: 'PEM export and complete OpenSSL output',
-  viewCertificate: 'Open certificate details', chainInstructions: 'From server to issuer. Select a certificate to preview it.',
+  viewCertificate: 'Open certificate details', chainInstructions: 'From server to issuer. Select a certificate to see all its details. Issues are shown directly on the affected certificate.',
   endpointGroup: 'Connection target', connectionHint: 'The parameters actually negotiated during this TLS handshake.',
   showChain: 'Show chain',
   daysExpired: { one: 'Expired {count} day ago', other: 'Expired {count} days ago' },

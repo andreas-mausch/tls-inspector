@@ -151,7 +151,7 @@ textarea { width: 100%; min-height: 8.125rem; resize: vertical; padding: 0.625re
 .trust-strip > div { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; min-width: 0; font-size: 0.75rem; line-height: 1.6; overflow-wrap: anywhere; }
 .trust-strip strong { font-weight: normal; }
 .trust-strip.untrusted { color: #85352b; background: #f1e0d9; border-color: #bd9589; }
-.chain-workspace { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.chain-workspace { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
 .chain-list { list-style: none; padding: 0; margin: 0; }
 .chain-list li { position: relative; padding-bottom: 0.75rem; }
 .chain-list li:not(:last-child)::after { content: ''; display: block; height: 0.75rem; width: 1px; background: #8c9198; position: absolute; bottom: 0; left: 1.5625rem; }
@@ -181,7 +181,7 @@ textarea { width: 100%; min-height: 8.125rem; resize: vertical; padding: 0.625re
 .chain-node strong { display: block; font-size: 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
 .chain-node small { display: block; font-size: 0.6875rem; color: var(--muted); margin-top: 0.3125rem; }
 .chain-preview { background: var(--paper); border: 1px solid #b5b1a7; padding: 1rem; min-width: 0; }
-.chain-preview h3 { font-size: 0.9375rem; margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
+.chain-preview h2 { overflow-wrap: anywhere; }
 .preview-role { color: var(--muted); font-size: 0.6875rem; margin: 0.375rem 0 0.625rem; }
 .certificate-role-badge,
 .affected-certificates button span.certificate-role-badge {
@@ -192,8 +192,6 @@ textarea { width: 100%; min-height: 8.125rem; resize: vertical; padding: 0.625re
 .certificate-role-badge[data-role="serverCertificate"] { background: #174a70; }
 .certificate-role-badge[data-role="intermediateCertificate"] { background: #634278; }
 .certificate-role-badge[data-role="rootCertificate"] { background: #486126; }
-.chain-preview .data-rows > div { display: block; padding: 0.5625rem 0; }
-.chain-preview dd { font-size: 0.75rem; margin-top: 0.25rem; }
 #view-certificate { margin-top: 0.75rem; width: 100%; }
 .connection-hero { display: grid; grid-template-columns: 1fr 1fr; background: #e5ebf5; border: 1px solid #a4b3c7; padding: 1.25rem; margin-bottom: 1rem; gap: 1.25rem; }
 .connection-hero strong { display: block; font-size: 1.5rem; font-weight: normal; color: var(--navy); overflow-wrap: anywhere; }

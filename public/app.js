@@ -97,7 +97,7 @@ document.querySelectorAll('[data-action]').forEach(button => {
     const action = button.dataset.action;
     if (action === 'export') exportCertificate();
     else if (action === 'reset') resetInspection();
-    else if (['general', 'details', 'chain', 'connection'].includes(action)) switchTab(action, true);
+    else if (['general', 'chain', 'connection'].includes(action)) switchTab(action, true);
     else {
       helpTopic = action; renderHelp();
       // Return focus to a visible trigger, not the now-hidden popup button.
@@ -113,13 +113,13 @@ function switchTab(tab, focus = false) {
     button.classList.toggle('active', selected); button.setAttribute('aria-selected', selected); button.tabIndex = selected ? 0 : -1;
     if (selected && focus) button.focus();
   });
-  for (const name of ['general', 'details', 'chain', 'connection']) $(`#panel-${name}`).hidden = !result || tab !== name;
+  for (const name of ['general', 'chain', 'connection']) $(`#panel-${name}`).hidden = !result || tab !== name;
   $('#empty').hidden = Boolean(result);
 }
 document.querySelectorAll('.tab').forEach(button => {
   button.addEventListener('click', () => switchTab(button.dataset.tab));
   button.addEventListener('keydown', event => {
-    const names = ['general', 'details', 'chain', 'connection'];
+    const names = ['general', 'chain', 'connection'];
     let index = names.indexOf(currentTab);
     if (event.key === 'ArrowRight') index = (index + 1) % 4;
     else if (event.key === 'ArrowLeft') index = (index + 3) % 4;
@@ -138,7 +138,6 @@ function selectCertificate(index) {
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', String(selected));
   });
-  renderChainPreview();
 }
 
 function certificateRole(cert, index) {
@@ -192,8 +191,9 @@ function identityContent(cert) {
   return `<div class="identity-columns"><section><h3>${text('subject')}</h3>${identityAttributes(cert.subject)}</section><section><h3>${text('issuer')}</h3>${identityAttributes(cert.issuer)}</section></div><div class="domain-names"><h3>${text('san')}</h3>${names.length ? `<ul>${names.map(name => `<li>${escape(name.replace(/^DNS:/, ''))}</li>`).join('')}</ul>` : `<p>${text('none')}</p>`}</div>`;
 }
 function renderDetails() {
+  if (!$('#chain-preview')) return;
   const cert = result.certificates[selectedCertificate];
-  $('#panel-details').innerHTML = `<header class="panel-heading"><div><p class="eyebrow">${escape(certificateRole(cert, selectedCertificate))} · ${text('chainPosition', { position: selectedCertificate + 1, total: result.certificates.length })}</p><h2>${escape(commonName(cert.subject))}</h2></div><button type="button" id="context-chain">${text('showChain')}</button></header>
+  $('#chain-preview').innerHTML = `<header class="panel-heading"><div><p class="eyebrow">${roleBadge(cert, selectedCertificate)} · ${text('chainPosition', { position: selectedCertificate + 1, total: result.certificates.length })}</p><h2>${escape(commonName(cert.subject))}</h2></div></header>
     ${certificateProblemPanel(cert, selectedCertificate)}
     <div class="certificate-facts">${properties([['issuedBy', commonName(cert.issuer)], ['validTo', date(cert.validTo)], ['publicKey', publicKeyLabel(cert)]])}</div>
     <div class="detail-groups">
@@ -203,23 +203,13 @@ function renderDetails() {
       ${detailSection('fingerprints', 'fingerprintGroup', 'fingerprintHint', dataRows([['sha256', cert.fingerprint256, true], ['sha512', cert.fingerprint512, true], ['sha1', cert.fingerprint, true]]))}
       ${detailSection('raw', 'rawGroup', 'rawHint', `<label for="certificate-pem" class="raw-label">${text('pem')}</label><textarea id="certificate-pem" readonly rows="6" spellcheck="false">${escape(cert.pem)}</textarea><details class="raw-openssl"><summary>${text('fullView')}</summary><pre>${escape(cert.text)}</pre></details>`)}
     </div><div class="panel-actions"><button type="button" id="download">${text('export')}</button></div>`;
-  $('#panel-details .eyebrow').innerHTML = `${roleBadge(cert, selectedCertificate)} · ${text('chainPosition', { position: selectedCertificate + 1, total: result.certificates.length })}`;
-  $('#context-chain').addEventListener('click', () => switchTab('chain', true));
   $('#download').addEventListener('click', exportCertificate);
-  $('#panel-details').querySelectorAll('[data-section]').forEach(section => section.addEventListener('toggle', () => {
+  $('#chain-preview').querySelectorAll('[data-section]').forEach(section => section.addEventListener('toggle', () => {
     // Ignore delayed toggle events from elements replaced during rendering.
     if (!section.isConnected) return;
     if (section.open) expandedSections.add(section.dataset.section);
     else expandedSections.delete(section.dataset.section);
   }));
-}
-
-function renderChainPreview() {
-  if (!$('#chain-preview')) return;
-  const cert = result.certificates[selectedCertificate];
-  $('#chain-preview').innerHTML = `<p class="eyebrow">${text('selectedCertificate')}</p><h3>${escape(commonName(cert.subject))}</h3><p class="preview-role">${escape(certificateRole(cert, selectedCertificate))}</p>${certificateProblemPanel(cert, selectedCertificate)}${dataRows([['issuedBy', commonName(cert.issuer)], ['validTo', date(cert.validTo)], ['publicKey', publicKeyLabel(cert)]])}<button type="button" id="view-certificate">${text('viewCertificate')}</button>`;
-  $('#chain-preview .preview-role').innerHTML = roleBadge(cert, selectedCertificate);
-  $('#view-certificate').addEventListener('click', () => switchTab('details', true));
 }
 
 function render() {
@@ -241,13 +231,12 @@ function render() {
       <article class="info-card"><h3>${text('validation')}</h3>${validationPresentation(cert.validation.type)}<p class="card-meta">${cert.validation.evidence ? text('evidence', { oid: cert.validation.evidence }) : text('noEvidence')}</p></article>
     </div><ul class="check-grid">${checks.map(([key, passed, reason]) => `<li class="check-card ${passed ? 'passed' : 'failed'}"><span class="check-symbol" aria-hidden="true">${passed ? '✓' : '!'}</span><div><strong>${text(key)}</strong><span>${passed ? text(key === 'trust' ? 'chainTrusted' : key === 'temporal' ? 'valid' : 'yes') : escape(reason)}</span></div></li>`).join('')}</ul>${affectedCertificateSummary()}<p class="notice">${text('notice')}</p>`;
   $('#panel-general').querySelectorAll('[data-open-problem]').forEach(button => button.addEventListener('click', () => {
-    selectCertificate(Number(button.dataset.openProblem)); switchTab('details', true);
+    selectCertificate(Number(button.dataset.openProblem)); switchTab('chain', true);
   }));
   $('#panel-general').querySelectorAll('[data-open-problem]').forEach(button => {
     const index = Number(button.dataset.openProblem);
     button.querySelector('span').innerHTML = `${roleBadge(result.certificates[index], index)} · ${result.certificates[index].issues.map(code => escape(issueText(code))).join(' · ')}`;
   });
-  renderDetails();
   $('#panel-chain').innerHTML = `<header class="panel-heading"><div><h2>${text('chain')}</h2><p class="panel-description">${text('chainInstructions')}</p></div></header><div class="trust-strip ${connection.authorized ? 'trusted' : 'untrusted'}"><span aria-hidden="true">${connection.authorized ? '✓' : '!'}</span><div><strong>${text('chainStatus')}</strong><span>${connection.authorized ? text('chainTrusted') : escape(trustReason())}</span>${connection.authorizationError ? `<code>${escape(connection.authorizationError)}</code>` : ''}</div></div>${result.diagnostics?.authorization?.code === 'CHAIN_TRUST' ? `<p class="certificate-neutral-note">${text('unassignedTrust')}</p>` : ''}<div class="chain-workspace"><ol class="chain-list">${result.certificates.map((item, index) => `<li><button type="button" data-certificate="${index}" aria-pressed="${index === selectedCertificate}" class="${index === selectedCertificate ? 'active' : ''}${item.issues?.length ? ' has-issues' : ''}"><span class="chain-number" aria-hidden="true">${index + 1}</span><span class="chain-node"><strong>${escape(commonName(item.subject))}</strong><small>${escape(certificateRole(item, index))}</small>${item.issues?.length ? `<span class="certificate-issue-label">! ${item.issues.map(code => escape(issueText(code))).join(' · ')}</span>` : ''}</span></button></li>`).join('')}</ol><aside id="chain-preview" class="chain-preview" aria-label="${text('selectedCertificate')}" aria-live="polite"></aside></div><p class="notice">${text('chainNotice')}</p>`;
   $('#panel-chain').querySelectorAll('[data-certificate]').forEach(button => button.addEventListener('click', () => {
     selectCertificate(Number(button.dataset.certificate));
@@ -256,7 +245,7 @@ function render() {
     const index = Number(button.dataset.certificate);
     button.querySelector('.chain-node small').innerHTML = roleBadge(result.certificates[index], index);
   });
-  renderChainPreview();
+  renderDetails();
   const ipv6 = connection.family === 'IPv6' || connection.address.includes(':');
   const endpoint = `${ipv6 ? `[${connection.address}]` : connection.address}:${connection.port}`;
   $('#panel-connection').innerHTML = `<header class="panel-heading"><div><h2>${text('connectionHeading')}</h2><p class="panel-description">${text('connectionHint')}</p></div></header><div class="connection-hero"><div><span class="eyebrow">${text('protocol')}</span><strong>${escape(connection.protocol)}</strong></div><div><span class="eyebrow">${text('alpn')}</span><strong>${escape(connection.alpn || t('notNegotiated'))}</strong></div></div><div class="connection-groups"><section class="connection-section"><h3>${text('endpointGroup')}</h3>${dataRows([['sni', result.domain], ['address', endpoint, true], ['addressFamily', ipv6 ? 'IPv6' : 'IPv4'], ['checkedAt', date(result.checkedAt)]])}</section><section class="connection-section"><h3>${text('cryptoGroup')}</h3>${dataRows([['cipher', connection.cipher.standardName || connection.cipher.name, true], ['ephemeral', connection.ephemeralKey ? [connection.ephemeralKey.name || connection.ephemeralKey.type, connection.ephemeralKey.size ? `${connection.ephemeralKey.size} bit` : null].filter(Boolean).join(' · ') : t('none'), true]])}</section></div>`;

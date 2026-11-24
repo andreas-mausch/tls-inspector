@@ -66,7 +66,8 @@ try {
       const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
       assert.ok(dimensions.content <= dimensions.width, `${width}px ${locale} ${label}: horizontal overflow`);
     };
-    for (const tab of ['general', 'details', 'chain', 'connection']) {
+    assert.equal(await page.locator('[role="tab"]').count(), 3);
+    for (const tab of ['general', 'chain', 'connection']) {
       await page.locator(`#tab-${tab}`).click(); await noOverflow(tab);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/${width}-${locale}-${tab}.png`, fullPage: true });
     }
@@ -75,8 +76,7 @@ try {
     await page.locator('[data-certificate="1"]').click();
     assert.equal(await page.locator('#tab-chain').getAttribute('aria-selected'), 'true', 'Selection must stay in chain view');
     assert.match(await page.locator('#chain-preview').innerText(), /Example Issuing CA with a longer name/);
-    await page.locator('#view-certificate').click();
-    assert.match(await page.locator('#panel-details h2').innerText(), /Example Issuing CA with a longer name/);
+    assert.match(await page.locator('#chain-preview h2').innerText(), /Example Issuing CA with a longer name/);
     assert.equal(await page.locator('#certificate-select').count(), 0, 'No duplicate chain selector');
     if (width <= 640) assert.equal(await page.locator('[data-section="identity"]').getAttribute('open'), null, 'Start mobile details compact');
     if (!(await page.locator('[data-section="identity"]').getAttribute('open') === '')) await page.locator('[data-section="identity"] > summary').click();
@@ -118,7 +118,8 @@ try {
     assert.equal(await page.locator('#message').isVisible(), false, 'Expired certificate is a result, not a request failure');
     assert.equal(await page.locator('[data-open-problem="0"]').count(), 1, 'Identify expired certificate');
     await page.locator('[data-open-problem="0"]').click();
-    assert.match(await page.locator('#panel-details .certificate-problems').innerText(), /CERT_HAS_EXPIRED/);
+    assert.equal(await page.locator('#tab-chain').getAttribute('aria-selected'), 'true');
+    assert.match(await page.locator('#chain-preview .certificate-problems').innerText(), /CERT_HAS_EXPIRED/);
     await noOverflow('expired certificate');
     await page.locator('#reset').click();
     response = {
@@ -131,15 +132,14 @@ try {
     await page.locator('[data-open-problem="2"]').waitFor();
     assert.equal(await page.locator('[data-open-problem]').count(), 1, 'Only the root is affected');
     await page.locator('[data-open-problem="2"]').click();
-    assert.match(await page.locator('#panel-details h2').innerText(), /Example Root CA/);
-    assert.match(await page.locator('#panel-details .certificate-problems').innerText(), /SELF_SIGNED_CERT_IN_CHAIN/);
+    assert.match(await page.locator('#chain-preview h2').innerText(), /Example Root CA/);
+    assert.match(await page.locator('#chain-preview .certificate-problems').innerText(), /SELF_SIGNED_CERT_IN_CHAIN/);
     await noOverflow('untrusted root details');
-    await page.locator('#context-chain').click();
     assert.equal(await page.locator('.chain-list .has-issues').count(), 1);
     assert.equal(await page.locator('.chain-list .has-issues').getAttribute('data-certificate'), '2');
     await page.locator('[data-certificate="0"]').click();
     await page.locator('[data-certificate="1"]').click();
-    assert.match(await page.locator('#chain-preview .preview-role').innerText(), /Intermediate/);
+    assert.match(await page.locator('#chain-preview .eyebrow').innerText(), /Intermediate/);
     const roleColors = await page.locator('.chain-node .certificate-role-badge').evaluateAll(badges => badges.map(badge => getComputedStyle(badge).backgroundColor));
     assert.equal(new Set(roleColors).size, 3, 'Certificate roles have distinct colors');
     assert.equal(await page.locator('#chain-preview .certificate-role-badge').evaluate(badge => getComputedStyle(badge).backgroundColor), roleColors[1]);
@@ -154,7 +154,7 @@ try {
     assert.match(await page.locator('#message').innerText(), /abgebrochen|reset/);
     await page.locator('#reset').click();
     await page.locator('#tab-general').focus(); await page.keyboard.press('ArrowRight');
-    assert.equal(await page.locator('#tab-details').getAttribute('aria-selected'), 'true', 'Keyboard tab navigation');
+    assert.equal(await page.locator('#tab-chain').getAttribute('aria-selected'), 'true', 'Keyboard tab navigation');
     await page.reload();
     assert.equal(await page.locator('#language').inputValue(), locale === 'de' ? 'en' : 'de', 'Persisted language preference');
     assert.deepEqual(errors, [], 'No browser runtime errors');
