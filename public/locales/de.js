@@ -1,4 +1,5 @@
 export default {
+  intermediateCertificate: 'Intermediate-Zertifikat',
   rootCertificate: 'Root-Zertifikat', affectedCertificates: 'Zertifikate mit zugeordneten Problemen',
   certificateProblems: 'Probleme dieses Zertifikats', noCertificateIssues: 'Diesem Zertifikat wurde kein konkretes Problem zugeordnet. Die Kette ist dennoch nicht vertrauenswürdig.',
   unassignedTrust: 'Das Vertrauensproblem betrifft die Kette. Es lässt sich keinem angezeigten Zertifikat eindeutig zuordnen.', technicalError: 'Technischer Prüfhinweis',

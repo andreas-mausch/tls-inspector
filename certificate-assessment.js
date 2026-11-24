@@ -12,7 +12,10 @@ export function assessCertificates(chain, connection, now = Date.now()) {
     if (index === 0 && !connection.hostnameMatches) issues.push('HOSTNAME_MISMATCH');
     if (index > 0 && !cert.ca) issues.push('INVALID_CA');
     if (chain[index + 1] && verifies(cert, chain[index + 1].publicKey) === false) issues.push('INVALID_SIGNATURE');
-    return { selfSigned: cert.subject === cert.issuer && verifies(cert, cert.publicKey) === true, issues };
+    const child = chain[index - 1];
+    const intermediate = index > 0 && cert.ca && cert.subject !== cert.issuer
+      && child.issuer === cert.subject && verifies(child, cert.publicKey) === true;
+    return { selfSigned: cert.subject === cert.issuer && verifies(cert, cert.publicKey) === true, intermediate, issues };
   });
   const technicalCode = connection.authorizationError;
   if (!connection.authorized && technicalCode === 'SELF_SIGNED_CERT_IN_CHAIN') {

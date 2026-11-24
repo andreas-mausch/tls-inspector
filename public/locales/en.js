@@ -1,4 +1,5 @@
 export default {
+  intermediateCertificate: 'Intermediate certificate',
   rootCertificate: 'Root certificate', affectedCertificates: 'Certificates with attributed issues',
   certificateProblems: 'Issues with this certificate', noCertificateIssues: 'No specific issue was attributed to this certificate. The chain is still untrusted.',
   unassignedTrust: 'The trust problem affects the chain. It cannot be reliably attributed to an individual displayed certificate.', technicalError: 'Technical verification detail',

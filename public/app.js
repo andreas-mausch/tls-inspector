@@ -142,7 +142,7 @@ function selectCertificate(index) {
 }
 
 function certificateRole(cert, index) {
-  return t(index === 0 ? 'serverCertificate' : cert.ca && cert.selfSigned ? 'rootCertificate' : cert.ca ? 'ca' : 'issuerCertificate');
+  return t(index === 0 ? 'serverCertificate' : cert.ca && cert.selfSigned ? 'rootCertificate' : cert.ca && cert.intermediate ? 'intermediateCertificate' : cert.ca ? 'ca' : 'issuerCertificate');
 }
 function issueText(code) {
   return Object.hasOwn(locales[fallbackLocale].messages, `issue_${code}`) ? t(`issue_${code}`) : t('issue_CHAIN_TRUST');

@@ -19,6 +19,18 @@ test('a trusted self-signed root is not an error', () => {
   assert.deepEqual(result.certificates.map(cert => cert.issues), [[], [], []]);
   assert.equal(result.authorization, null);
 });
+test('labels intermediates only with a verified child and a distinct issuer', () => {
+  const input = chain();
+  assert.deepEqual(assessCertificates(input, connection(), now).certificates.map(cert => cert.intermediate), [false, true, false]);
+  input[0].verify = () => false;
+  assert.equal(assessCertificates(input, connection(), now).certificates[1].intermediate, false);
+  input[0].verify = () => true;
+  input[0].issuer = 'different issuer';
+  assert.equal(assessCertificates(input, connection(), now).certificates[1].intermediate, false);
+  input[0].issuer = 'intermediate';
+  input[1].issuer = 'intermediate';
+  assert.equal(assessCertificates(input, connection(), now).certificates[1].intermediate, false);
+});
 test('locates expired intermediate and leaf hostname mismatch separately', () => {
   const input = chain(); input[1].validTo = '2020-01-01';
   const result = assessCertificates(input, { ...connection('CERT_HAS_EXPIRED'), hostnameMatches: false }, now);

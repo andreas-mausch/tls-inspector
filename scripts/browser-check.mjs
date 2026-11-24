@@ -18,7 +18,7 @@ const certificate = (name, ca = false) => ({
 });
 const fixture = {
   domain: 'example.com', checkedAt: '2026-11-24T12:00:00Z',
-  certificates: [certificate('example.com'), certificate('Example Issuing CA with a longer name', true), certificate('Example Root CA', true)],
+  certificates: [certificate('example.com'), { ...certificate('Example Issuing CA with a longer name', true), intermediate: true }, { ...certificate('Example Root CA', true), selfSigned: true }],
   connection: { address: '1.1.1.1', port: 443, protocol: 'TLSv1.3', cipher: { standardName: 'TLS_AES_256_GCM_SHA384' }, alpn: 'h2', ephemeralKey: { type: 'ECDH', name: 'X25519MLKEM768' }, authorized: true, hostnameMatches: true },
   validity: { validNow: true, daysRemaining: 400 }, limitations: ['limitRevocation', 'limitHandshake', 'limitTrust', 'limitNetwork']
 };
@@ -137,6 +137,9 @@ try {
     await page.locator('#context-chain').click();
     assert.equal(await page.locator('.chain-list .has-issues').count(), 1);
     assert.equal(await page.locator('.chain-list .has-issues').getAttribute('data-certificate'), '2');
+    await page.locator('[data-certificate="0"]').click();
+    await page.locator('[data-certificate="1"]').click();
+    assert.match(await page.locator('#chain-preview .preview-role').innerText(), /Intermediate/);
     await page.locator('[data-certificate="0"]').click();
     assert.equal(await page.locator('#chain-preview .certificate-problems').count(), 0, 'Do not blame leaf for untrusted root');
     assert.equal(await page.locator('#chain-preview .certificate-neutral-note').count(), 1);
