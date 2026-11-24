@@ -1,4 +1,5 @@
 export default {
+  addressFamily: 'Address family',
   commonName: 'Name (CN)', organization: 'Organization', organizationalUnit: 'Organizational unit', country: 'Country', region: 'Region', locality: 'Locality', email: 'Email',
   chainShort: 'Chain',
   identityGroup: 'Identity & domain names', identityHint: 'Subject, issuer and alternative names',
@@ -47,11 +48,11 @@ export default {
   limitRevocation: 'No OCSP/CRL revocation check or Certificate Transparency verification.',
   limitHandshake: 'A single TLS handshake, not a complete cipher/protocol security scan.',
   limitTrust: 'Trust follows the local Node.js trust store; browsers may reach a different result.',
-  limitNetwork: 'IPv4 and port 443 only; the displayed chain may include locally added certificates.',
+  limitNetwork: 'IPv4 and IPv6 on port 443; one reachable connection path is checked, not both separately. The chain may include locally added certificates.',
   resultStatus: '{domain} · {certificates} · {time}', certificateCount: { one: '{count} certificate', other: '{count} certificates' },
   loading: 'Resolving the domain and retrieving its TLS certificate…', running: 'Inspection in progress…', failed: 'Inspection failed: {reason}', noResults: 'No results',
   error_INVALID_DOMAIN: 'Enter a valid domain name without a URL, path, or port.', error_RATE_LIMITED: 'Too many inspections. Please try again in a minute.',
-  error_DNS_TIMEOUT: 'DNS lookup timed out.', error_DNS_FAILED: 'The domain could not be resolved.', error_BLOCKED_TARGET: 'The domain must resolve exclusively to public IPv4 addresses. Internal targets are blocked.',
+  error_DNS_TIMEOUT: 'DNS lookup timed out.', error_DNS_FAILED: 'The domain could not be resolved.', error_BLOCKED_TARGET: 'The domain must resolve exclusively to public IPv4/IPv6 addresses. Internal and reserved targets are blocked.',
   error_TLS_TIMEOUT: 'The TLS connection timed out.', error_NO_CERTIFICATE: 'The server did not provide a certificate.', error_CERTIFICATE_PARSE: 'The certificate could not be read by OpenSSL.',
   error_CHECK_FAILED: 'The TLS inspection could not be completed.', error_NETWORK: 'Unable to contact the inspection server.'
 };

@@ -38,7 +38,9 @@ Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browse
 
 ## Grenzen und Betrieb
 
-Nur öffentliche IPv4-Domains auf Port 443. DNS-Adressen werden geprüft und die gewählte IP für den Verbindungsaufbau festgesetzt (Schutz vor DNS-Rebinding). Private/reservierte Ziele sind gesperrt. Keine OCSP-/CRL-Sperrprüfung, kein CT-Check und kein vollständiger TLS-Sicherheitsscan. Vertrauen entspricht dem lokalen Node.js-Truststore, nicht zwingend jedem Browser. Keine Aussage zur Seriosität einer Website.
+Öffentliche IPv4- und IPv6-Domains auf Port 443. A- und AAAA-Einträge werden parallel aufgelöst, geprüft und für den TLS-Verbindungsaufbau festgesetzt (Schutz vor DNS-Rebinding). Node.js verwendet Happy Eyeballs mit einem Familien-Fallback nach 250 ms und einem Gesamt-Verbindungslimit von 8 Sekunden. Fehlt eine Adressfamilie, kann die andere verwendet werden. Es wird ein erreichbarer Verbindungsweg geprüft, nicht jedes IPv4-/IPv6-Ziel separat; unterschiedliche Zertifikate pro Ziel werden daher nicht vollständig erfasst. Die verwendete Adresse und Familie stehen im Verbindungs-Tab und in `connection.address` / `connection.family`.
+
+Sobald ein zurückgegebener A-/AAAA-Eintrag privat oder reserviert ist, bleibt die Domain gesperrt — auch bei gemischten öffentlichen/privaten Antworten. IPv6 erlaubt konservativ reguläres Global Unicast (`2000::/3`) ohne spezielle Protokoll-, Dokumentations- und 6to4-Bereiche. Loopback, ULA, Link-Local, Multicast, IPv4-Mapped-Adressen und NAT64/Übergangsadressen werden nicht zugelassen. Dual-Stack hebt den Schutz für Split-DNS-/LAN-Ziele nicht auf. Keine OCSP-/CRL-Sperrprüfung, kein CT-Check und kein vollständiger TLS-Sicherheitsscan. Vertrauen entspricht dem lokalen Node.js-Truststore, nicht zwingend jedem Browser. Keine Aussage zur Seriosität einer Website.
 
 Die Verbindung wird auch bei einem ungültigen Zertifikat aufgebaut, damit die Details sichtbar bleiben. Vertrauens-, Namens- und Laufzeitfehler werden separat ausgewiesen. Es werden keine HTTP-Inhalte vom Ziel abgerufen.
 

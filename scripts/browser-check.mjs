@@ -33,7 +33,8 @@ try {
     const page = await context.newPage();
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     let checks = 0;
-    await page.route('**/api/check?*', route => { checks++; return route.fulfill({ json: fixture }); });
+    const response = width === 320 ? { ...fixture, connection: { ...fixture.connection, address: '2606:4700:4700::1111', family: 'IPv6' } } : fixture;
+    await page.route('**/api/check?*', route => { checks++; return route.fulfill({ json: response }); });
     await page.goto(base);
     await page.locator('#language').selectOption(locale);
     await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
@@ -46,6 +47,7 @@ try {
       await page.locator(`#tab-${tab}`).click(); await noOverflow(tab);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/${width}-${locale}-${tab}.png`, fullPage: true });
     }
+    if (width === 320) assert.match(await page.locator('#panel-connection').innerText(), /\[2606:4700:4700::1111\]:443/);
     await page.locator('#tab-chain').click();
     await page.locator('[data-certificate="1"]').click();
     assert.equal(await page.locator('#tab-chain').getAttribute('aria-selected'), 'true', 'Selection must stay in chain view');

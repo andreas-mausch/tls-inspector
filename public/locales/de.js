@@ -1,4 +1,5 @@
 export default {
+  addressFamily: 'Adressfamilie',
   commonName: 'Name (CN)', organization: 'Organisation', organizationalUnit: 'Organisationseinheit', country: 'Land', region: 'Region', locality: 'Ort', email: 'E-Mail',
   chainShort: 'Kette',
   identityGroup: 'Identität & Domainnamen', identityHint: 'Antragsteller, Aussteller und alternative Namen',
@@ -47,11 +48,11 @@ export default {
   limitRevocation: 'Keine OCSP-/CRL-Sperrprüfung oder Certificate-Transparency-Prüfung.',
   limitHandshake: 'Ein einzelner TLS-Handshake, kein vollständiger Cipher-/Protokoll-Sicherheitsscan.',
   limitTrust: 'Vertrauen gemäß lokalem Node.js-Truststore; Browser können anders urteilen.',
-  limitNetwork: 'Nur IPv4 und Port 443; angezeigte Kette kann um lokal ergänzte Zertifikate erweitert sein.',
+  limitNetwork: 'IPv4 und IPv6 auf Port 443; ein erreichbarer Verbindungsweg wird geprüft, nicht beide separat. Die Kette kann lokal ergänzte Zertifikate enthalten.',
   resultStatus: '{domain} · {certificates} · {time}', certificateCount: { one: '{count} Zertifikat', other: '{count} Zertifikate' },
   loading: 'Domain wird aufgelöst und TLS-Zertifikat abgerufen…', running: 'Prüfung läuft…', failed: 'Prüfung fehlgeschlagen: {reason}', noResults: 'Keine Ergebnisse',
   error_INVALID_DOMAIN: 'Bitte einen gültigen Domainnamen eingeben, ohne URL, Pfad oder Port.', error_RATE_LIMITED: 'Zu viele Prüfungen. Bitte in einer Minute erneut versuchen.',
-  error_DNS_TIMEOUT: 'DNS-Zeitüberschreitung.', error_DNS_FAILED: 'Die Domain konnte nicht aufgelöst werden.', error_BLOCKED_TARGET: 'Diese Domain muss ausschließlich öffentliche IPv4-Adressen haben. Interne Ziele sind gesperrt.',
+  error_DNS_TIMEOUT: 'DNS-Zeitüberschreitung.', error_DNS_FAILED: 'Die Domain konnte nicht aufgelöst werden.', error_BLOCKED_TARGET: 'Diese Domain muss ausschließlich öffentliche IPv4-/IPv6-Adressen haben. Interne und reservierte Ziele sind gesperrt.',
   error_TLS_TIMEOUT: 'Zeitüberschreitung beim TLS-Verbindungsaufbau.', error_NO_CERTIFICATE: 'Der Server hat kein Zertifikat geliefert.', error_CERTIFICATE_PARSE: 'OpenSSL konnte das Zertifikat nicht lesen.',
   error_CHECK_FAILED: 'Die TLS-Prüfung konnte nicht abgeschlossen werden.', error_NETWORK: 'Der Prüfserver konnte nicht erreicht werden.'
 };

@@ -1,10 +1,9 @@
 import http from 'node:http';
-import tls from 'node:tls';
 import { X509Certificate } from 'node:crypto';
-import { resolve4 } from 'node:dns/promises';
 import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { normalizeDomain, isPublicIPv4, classifyPolicies, InspectionError } from './lib.js';
+import { normalizeDomain, classifyPolicies, InspectionError } from './lib.js';
+import { resolvePublicAddresses, connectTls } from './network.js';
 import { locales } from './public/i18n.js';
 
 const port = Number(process.env.PORT || 3000);
@@ -26,34 +25,9 @@ function opensslText(pem) {
   });
 }
 
-function connect(domain, address) {
-  return new Promise((resolve, reject) => {
-    const socket = tls.connect({ host: address, port: 443, servername: domain, rejectUnauthorized: false, minVersion: 'TLSv1.2', ALPNProtocols: ['h2', 'http/1.1'] });
-    const timer = setTimeout(() => socket.destroy(new InspectionError('TLS_TIMEOUT')), 8000);
-    socket.once('error', error => { clearTimeout(timer); reject(error); });
-    socket.once('secureConnect', () => {
-      try {
-        const peer = socket.getPeerCertificate(true);
-        const hostnameError = tls.checkServerIdentity(domain, peer);
-        const chain = [];
-        const seen = new Set();
-        let current = peer;
-        while (current?.raw && !seen.has(current.fingerprint256) && chain.length < 12) {
-          seen.add(current.fingerprint256);
-          chain.push(current.raw);
-          current = current.issuerCertificate;
-        }
-        resolve({ chain, connection: { address, port: 443, protocol: socket.getProtocol(), cipher: socket.getCipher(), alpn: socket.alpnProtocol || null, ephemeralKey: socket.getEphemeralKeyInfo(), authorized: socket.authorized, authorizationError: socket.authorizationError ? String(socket.authorizationError) : null, hostnameMatches: !hostnameError, hostnameError: hostnameError?.message || null } });
-      } catch (error) { reject(error); }
-      finally { clearTimeout(timer); socket.destroy(); }
-    });
-  });
-}
-
 async function inspect(domain) {
-  const addresses = await Promise.race([resolve4(domain).catch(() => { throw new InspectionError('DNS_FAILED'); }), new Promise((_, reject) => { const timer = setTimeout(() => reject(new InspectionError('DNS_TIMEOUT')), 4000); timer.unref(); })]);
-  if (!addresses.length || addresses.some(address => !isPublicIPv4(address))) throw new InspectionError('BLOCKED_TARGET');
-  const result = await connect(domain, addresses[0]);
+  const addresses = await resolvePublicAddresses(domain);
+  const result = await connectTls(domain, addresses);
   if (!result.chain.length) throw new InspectionError('NO_CERTIFICATE');
   const certificates = await Promise.all(result.chain.map(async raw => {
     const cert = new X509Certificate(raw);
