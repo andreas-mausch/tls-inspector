@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+// Deterministic UI fixtures; live TLS and DNS behavior are tested separately.
+const certificate = (name, ca = false) => ({
+  subject: `C=DE\nO=Example Organization\nCN=${name}`,
+  issuer: 'C=US\nO=Example Certificate Authority\nCN=Example Issuing CA',
+  serialNumber: '0123456789ABCDEF'.repeat(3), validFrom: 'Jan 1 00:00:00 2026 GMT', validTo: 'Dec 31 23:59:59 2027 GMT',
+  fingerprint: 'AB:'.repeat(19) + 'AB', fingerprint256: 'CD:'.repeat(31) + 'CD', fingerprint512: 'EF:'.repeat(63) + 'EF',
+  subjectAltName: 'DNS:example.com, DNS:*.example.com, DNS:very-long-subdomain-for-mobile-layout-regression.example.com',
+  keyUsage: ['1.3.6.1.5.5.7.3.1'], ca, publicKey: { type: 'rsa', details: { modulusLength: 4096, publicExponent: '65537' } },
+  signatureAlgorithm: 'sha256WithRSAEncryption', validation: { type: ca ? 'NA' : 'DV', policies: ['2.23.140.1.2.1'], evidence: ca ? null : '2.23.140.1.2.1' },
+  pem: `-----BEGIN CERTIFICATE-----\n${name}\n-----END CERTIFICATE-----\n`, text: 'Certificate:\n' + 'Long technical raw output '.repeat(60)
+});
+const fixture = {
+  domain: 'example.com', checkedAt: '2026-11-24T12:00:00Z',
+  certificates: [certificate('example.com'), certificate('Example Issuing CA with a longer name', true), certificate('Example Root CA', true)],
+  connection: { address: '1.1.1.1', port: 443, protocol: 'TLSv1.3', cipher: { standardName: 'TLS_AES_256_GCM_SHA384' }, alpn: 'h2', ephemeralKey: { type: 'ECDH', name: 'X25519MLKEM768' }, authorized: true, hostnameMatches: true },
+  validity: { validNow: true, daysRemaining: 400 }, limitations: ['limitRevocation', 'limitHandshake', 'limitTrust', 'limitNetwork']
+};
+const server = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: '0', HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+let browser;
+try {
+  const [chunk] = await once(server.stdout, 'data');
+  const base = chunk.toString().match(/http:\/\/[^\s]+/)[0];
+  browser = await chromium.launch();
+  if (process.env.UI_SCREENSHOTS) await mkdir(process.env.UI_SCREENSHOTS, { recursive: true });
+  for (const width of [320, 390, 768, 1280]) for (const locale of ['de', 'en']) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, locale });
+    const page = await context.newPage();
+    const errors = []; page.on('pageerror', error => errors.push(error.message));
+    let checks = 0;
+    await page.route('**/api/check?*', route => { checks++; return route.fulfill({ json: fixture }); });
+    await page.goto(base);
+    await page.locator('#language').selectOption(locale);
+    await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
+    await page.locator('.summary-heading').waitFor();
+    const noOverflow = async label => {
+      const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+      assert.ok(dimensions.content <= dimensions.width, `${width}px ${locale} ${label}: horizontal overflow`);
+    };
+    for (const tab of ['general', 'details', 'chain', 'connection']) {
+      await page.locator(`#tab-${tab}`).click(); await noOverflow(tab);
+      if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/${width}-${locale}-${tab}.png`, fullPage: true });
+    }
+    await page.locator('#tab-chain').click();
+    await page.locator('[data-certificate="1"]').click();
+    assert.equal(await page.locator('#tab-chain').getAttribute('aria-selected'), 'true', 'Selection must stay in chain view');
+    assert.match(await page.locator('#chain-preview').innerText(), /Example Issuing CA with a longer name/);
+    await page.locator('#view-certificate').click();
+    assert.match(await page.locator('#panel-details h2').innerText(), /Example Issuing CA with a longer name/);
+    assert.equal(await page.locator('#certificate-select').count(), 0, 'No duplicate chain selector');
+    if (width <= 640) assert.equal(await page.locator('[data-section="identity"]').getAttribute('open'), null, 'Start mobile details compact');
+    if (!(await page.locator('[data-section="identity"]').getAttribute('open') === '')) await page.locator('[data-section="identity"] > summary').click();
+    await noOverflow('identity');
+    await page.locator('[data-section="fingerprints"] > summary').click(); await noOverflow('fingerprints');
+    await page.locator('[data-section="raw"] > summary').click(); await noOverflow('raw');
+    await page.locator('.raw-openssl summary').click(); await noOverflow('OpenSSL');
+    await page.locator('#language').selectOption(locale === 'de' ? 'en' : 'de');
+    assert.equal(await page.locator('[data-section="fingerprints"]').getAttribute('open'), '', 'Preserve expanded sections');
+    assert.equal(checks, 1, 'Language changes must not recheck TLS');
+    const downloadPromise = page.waitForEvent('download'); await page.locator('#download').click();
+    const download = await downloadPromise; assert.equal(download.suggestedFilename(), 'example.com-2.pem');
+    await page.locator('.menu').nth(2).locator('summary').click();
+    await page.locator('[data-action="scope"]').click(); assert.equal(await page.locator('#help-dialog').isVisible(), true);
+    await page.keyboard.press('Escape'); assert.equal(await page.locator('#help-dialog').isVisible(), false);
+    await page.locator('#reset').click(); assert.equal(await page.locator('#empty').isVisible(), true);
+    await page.locator('#tab-general').focus(); await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('#tab-details').getAttribute('aria-selected'), 'true', 'Keyboard tab navigation');
+    await page.reload();
+    assert.equal(await page.locator('#language').inputValue(), locale === 'de' ? 'en' : 'de', 'Persisted language preference');
+    assert.deepEqual(errors, [], 'No browser runtime errors');
+    await context.close(); console.log(`PASS ${width}px ${locale}: tabs, chain, details, overflow, locale, export, help, reset`);
+  }
+} finally { await browser?.close(); server.kill(); }

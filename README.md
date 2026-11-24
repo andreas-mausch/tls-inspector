@@ -4,7 +4,7 @@ Website auf Deutsch und Englisch mit Windows-2000-Look: Allgemein, Details, Zert
 
 ## Start
 
-Voraussetzungen: Node.js ≥ 22 und `openssl` im PATH. Keine npm-Abhängigkeiten.
+Voraussetzungen: Node.js ≥ 22 und `openssl` im PATH. Keine npm-Laufzeitabhängigkeiten; Playwright wird nur für Browser-Tests verwendet.
 
 ```sh
 cd ~/Desktop/tls-inspector
@@ -12,6 +12,8 @@ npm start
 ```
 
 Öffnen: http://127.0.0.1:3000. Tests: `npm test`. Anderer Port über `PORT`, Bind-Adresse über `HOST`.
+
+Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browser`. Die deterministischen UI-Tests prüfen Deutsch/Englisch bei 320, 390, 768 und 1280 Pixeln, horizontalen Überlauf, Zertifikatsauswahl, Sprachwechsel, Export, Hilfe und Reset. Sie starten einen separaten Server auf einem freien Port. Optional speichert `UI_SCREENSHOTS=/pfad` Screenshots aller Tabs. Die Zertifikatsdaten werden nur in diesen Tests simuliert, nicht in der Anwendung.
 
 ## Funktionen
 
@@ -21,8 +23,9 @@ npm start
 - DV/OV/EV anhand der standardisierten CA/Browser-Forum-Policy-OIDs; sonst ausdrücklich „Unbekannt“ (auch für nicht zugeordnete herstellerspezifische EV-Policies)
 - TLS-Version, Cipher, ALPN, temporärer Schlüssel und Zieladresse
 - Tastaturbedienbare Tabs, responsive Darstellung, Lade- und Fehlerzustände
-- Kompakte Übersicht mit Identitäts-, Laufzeit- und Validierungskarten sowie separaten Prüfstatus-Anzeigen. Vollständige Subject-/Issuer-Daten bleiben in den Details verfügbar. Desktop: Feldliste und Feldwert nebeneinander. Mobile: gestapelte Bereiche, kompakte intern scrollbare Feldliste, umbrechende Tabs und größere Bedienelemente.
-- Der Details-Tab zeigt eine kompakte Zertifikatsauswahl mit Name, Rolle und Position (Server → Aussteller) sowie einen direkten Link zum Zertifizierungspfad. Die Auswahl bleibt synchron; ein CA-Zertifikat wird nicht allein aufgrund seiner Position als Root bezeichnet.
+- Kompakte Desktop-Übersicht mit Identitäts-, Laufzeit- und Validierungskarten sowie separaten Prüfstatus-Anzeigen. Details sind nach Identität, Kryptografie, Richtlinien, Fingerabdrücken und Originalzertifikat gegliedert und gezielt aufklappbar. Alle technischen Originalwerte bleiben erhalten.
+- Die Kette wird ausschließlich im Zertifizierungspfad dargestellt. Auswahl zeigt dort eine Vorschau, ohne den Tab zu wechseln. „Zertifikatsdetails öffnen“ führt zu den vollständigen Details mit Name, Rolle und Position; ein CA-Zertifikat wird nicht allein aufgrund seiner Position als Root bezeichnet.
+- Der Verbindungs-Tab trennt TLS-/ALPN-Kennzahlen, Zieladresse und Kryptografie. Mobile: randfüllendes Fenster, kompakter Kopfbereich nach der Prüfung, kurze Tab-Beschriftungen, größere Touch-Ziele und umbrechende technische Werte statt gequetschter Desktop-Tabellen.
 - Funktionale Menüs: Datei (PEM-Export des ausgewählten Zertifikats, Zurücksetzen), Ansicht (Tabs), Hilfe (Prüfumfang und DV/OV/EV). Ohne Prüfergebnis sind Export und Ansichtsaktionen deaktiviert. Native Menü-Disclosures und modale Hilfedialoge unterstützen Tastaturbedienung und Escape.
 
 ## Übersetzungen / Internationalisierung
@@ -30,7 +33,7 @@ npm start
 - Sprachwahl in der Menüleiste; Präferenz in `localStorage` unter `tls-inspector.locale`. Ohne gespeicherte Präferenz wird `navigator.languages` ausgewertet, einschließlich regionaler Tags (z. B. `de-AT`). Nicht unterstützte Sprachen fallen auf Englisch zurück. Blockierter Browser-Speicher beeinträchtigt die Sprachwahl nicht.
 - Texte stehen in `public/locales/de.js` und `public/locales/en.js`, mit stabilen Schlüsseln und benannten Platzhaltern. `public/i18n.js` enthält Registrierung, Fallback und `Intl.PluralRules`. Datums-, Zeit- und Pluralformatierung erfolgt mit `Intl`.
 - Neue Sprache: eine Locale-Datei mit denselben Schlüsseln anlegen, in `public/i18n.js` importieren und in `locales` mit eigenem Sprachnamen und Format-Locale registrieren. Dropdown und erlaubte statische Server-Routen werden daraus automatisch erzeugt. `npm test` prüft Schlüssel und Platzhalter aller registrierten Sprachen.
-- Statische HTML-Texte nutzen `data-i18n`, zugängliche Labels `data-i18n-aria-label`. Übersetzungen sind reiner Text, kein HTML; dynamische Werte werden beim HTML-Rendering escaped. Sprachwechsel erhält Ergebnis, Domain, aktiven Tab und ausgewähltes Detailfeld, ohne erneute TLS-Anfrage.
+- Statische HTML-Texte nutzen `data-i18n`, zugängliche Labels `data-i18n-aria-label`. Übersetzungen sind reiner Text, kein HTML; dynamische Werte werden beim HTML-Rendering escaped. Sprachwechsel erhält Ergebnis, Domain, aktiven Tab, ausgewähltes Zertifikat und aufgeklappte Detailgruppen, ohne erneute TLS-Anfrage.
 - API-Daten sind sprachneutral: Fehler als `{ "error": { "code": "INVALID_DOMAIN" } }`, Validierungstypen `DV`, `OV`, `EV`, `UNKNOWN`, `NA`, fehlende Werte `null`. Einschränkungen werden als stabile Schlüssel geliefert. Subject, Issuer, OIDs, OpenSSL-Ausgabe und technische TLS-Fehler bleiben originalgetreu und werden nicht übersetzt. Dies ersetzt das ursprüngliche API-Format mit deutschen Beschreibungstexten.
 
 ## Grenzen und Betrieb

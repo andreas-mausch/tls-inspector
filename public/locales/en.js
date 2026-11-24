@@ -1,4 +1,13 @@
 export default {
+  commonName: 'Name (CN)', organization: 'Organization', organizationalUnit: 'Organizational unit', country: 'Country', region: 'Region', locality: 'Locality', email: 'Email',
+  chainShort: 'Chain',
+  identityGroup: 'Identity & domain names', identityHint: 'Subject, issuer and alternative names',
+  cryptoGroup: 'Cryptography', cryptoHint: 'Key, signature and technical certificate data',
+  policyGroup: 'Usage & policies', policyHint: 'Validation type, key usage and policy OIDs',
+  fingerprintGroup: 'Fingerprints', fingerprintHint: 'SHA-256, SHA-512 and SHA-1 for identification',
+  rawGroup: 'Original certificate', rawHint: 'PEM export and complete OpenSSL output',
+  viewCertificate: 'Open certificate details', chainInstructions: 'From server to issuer. Select a certificate to preview it.',
+  endpointGroup: 'Connection target', connectionHint: 'The parameters actually negotiated during this TLS handshake.',
   showChain: 'Show chain',
   daysExpired: { one: 'Expired {count} day ago', other: 'Expired {count} days ago' },
   selectedCertificate: 'Selected certificate', chainPosition: 'Position {position} of {total} · Server → issuer',
