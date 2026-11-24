@@ -1,4 +1,8 @@
 export default {
+  error_TLS_CONNECTION_RESET: 'Die TLS-Verbindung wurde vom Ziel oder einem Gerät auf dem Netzwerkweg abgebrochen. Bitte erneut versuchen. Das ist kein Nachweis für ein ungültiges Zertifikat.',
+  error_TLS_CONNECTION_REFUSED: 'Das Ziel hat die Verbindung auf Port 443 abgelehnt.',
+  error_TLS_UNREACHABLE: 'Das Ziel ist über die aufgelösten IP-Adressen von diesem Prüfserver aus nicht erreichbar.',
+  error_TLS_HANDSHAKE_FAILED: 'Der TLS-Handshake ist fehlgeschlagen. Es konnte kein Zertifikatsergebnis erstellt werden.',
   addressFamily: 'Adressfamilie',
   commonName: 'Name (CN)', organization: 'Organisation', organizationalUnit: 'Organisationseinheit', country: 'Land', region: 'Region', locality: 'Ort', email: 'E-Mail',
   chainShort: 'Kette',

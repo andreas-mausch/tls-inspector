@@ -3,6 +3,15 @@ import tls from 'node:tls';
 import { isIP } from 'node:net';
 import { InspectionError, isPublicAddress } from './lib.js';
 
+export function tlsConnectionError(error) {
+  if (error instanceof InspectionError) return error;
+  const codes = [error?.code, ...(error?.errors || []).map(item => item.code)];
+  if (codes.includes('ECONNRESET')) return new InspectionError('TLS_CONNECTION_RESET');
+  if (codes.some(code => ['ENETUNREACH', 'EHOSTUNREACH', 'EADDRNOTAVAIL'].includes(code))) return new InspectionError('TLS_UNREACHABLE');
+  if (codes.includes('ECONNREFUSED')) return new InspectionError('TLS_CONNECTION_REFUSED');
+  return new InspectionError('TLS_HANDSHAKE_FAILED');
+}
+
 async function withDeadline(operation, timeoutMs) {
   let timer;
   try {
@@ -41,7 +50,7 @@ export function connectTls(domain, addresses, { port = 443, timeoutMs = 8000 } =
       }
     });
     const timer = setTimeout(() => socket.destroy(new InspectionError('TLS_TIMEOUT')), timeoutMs);
-    socket.once('error', error => { clearTimeout(timer); reject(error); });
+    socket.once('error', error => { clearTimeout(timer); reject(tlsConnectionError(error)); });
     socket.once('secureConnect', () => {
       try {
         const peer = socket.getPeerCertificate(true);

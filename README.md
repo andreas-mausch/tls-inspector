@@ -47,4 +47,6 @@ Sobald ein zurückgegebener A-/AAAA-Eintrag privat oder reserviert ist, bleibt d
 
 Die Verbindung wird auch bei einem ungültigen Zertifikat aufgebaut, damit die Details sichtbar bleiben. Vertrauens-, Namens- und Laufzeitfehler werden separat ausgewiesen. Es werden keine HTTP-Inhalte vom Ziel abgerufen.
 
+Ein abgelaufenes Zertifikat ist ein Prüfergebnis mit Warnung, kein fehlgeschlagener Request. Netzwerkabbrüche, abgelehnte Verbindungen, nicht erreichbare Ziele und TLS-Handshake-Fehler haben eigene übersetzte Fehlermeldungen. Bei einem Verbindungsabbruch liegen möglicherweise keine Zertifikatsdaten vor; eine erneute Prüfung kann erfolgreich sein.
+
 Für öffentlichen Betrieb: HTTPS-Reverse-Proxy, Authentifizierung/Rate-Limits am Proxy und Egress-Firewall vorsehen. Das eingebaute Limit (20 Prüfungen/Minute pro direkter Client-IP, 8 parallel) ist kein Ersatz für einen Produktionsschutz. Hinter einem Proxy wird dessen IP verwendet; Forwarded-Header werden bewusst nicht vertraut. Domainnamen stehen in der API-URL und können in Proxy-Logs erscheinen.

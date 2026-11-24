@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import tls from 'node:tls';
 import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { resolvePublicAddresses, connectTls } from '../network.js';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { resolvePublicAddresses, connectTls, tlsConnectionError } from '../network.js';
+import { InspectionError } from '../lib.js';
 
 const missing = () => Promise.reject(Object.assign(new Error('No records'), { code: 'ENODATA' }));
 test('resolves IPv4-only, IPv6-only and dual-stack domains', async () => {
@@ -24,13 +25,22 @@ test('handles failed DNS, deadlines and one usable family', async () => {
   assert.deepEqual(await resolvePublicAddresses('example.com', { lookup4: async () => ['1.1.1.1'], lookup6: hanging, timeoutMs: 10 }), [{ address: '1.1.1.1', family: 4 }]);
 });
 
-test('pinned TLS connections preserve SNI and fall back between families', async t => {
+test('maps network failures without confusing them with certificate validation', () => {
+  assert.equal(tlsConnectionError({ code: 'ECONNRESET' }).code, 'TLS_CONNECTION_RESET');
+  assert.equal(tlsConnectionError({ code: 'ECONNREFUSED' }).code, 'TLS_CONNECTION_REFUSED');
+  assert.equal(tlsConnectionError({ errors: [{ code: 'ENETUNREACH' }, { code: 'ECONNREFUSED' }] }).code, 'TLS_UNREACHABLE');
+  assert.equal(tlsConnectionError({ code: 'ERR_SSL_WRONG_VERSION_NUMBER' }).code, 'TLS_HANDSHAKE_FAILED');
+  const timeout = new InspectionError('TLS_TIMEOUT');
+  assert.equal(tlsConnectionError(timeout), timeout);
+});
+
+test('pinned TLS connections preserve SNI, show expired certificates and fall back between families', async t => {
   const directory = await mkdtemp('/tmp/opencode/tls-network-test-');
   t.after(() => rm(directory, { recursive: true, force: true }));
   execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-noenc', '-days', '1', '-subj', '/CN=example.com', '-keyout', `${directory}/key.pem`, '-out', `${directory}/cert.pem`], { stdio: 'ignore' });
   const options = { key: await readFile(`${directory}/key.pem`), cert: await readFile(`${directory}/cert.pem`) };
-  const createServer = async host => {
-    const server = tls.createServer(options, socket => { assert.equal(socket.servername, 'example.com'); socket.end(); });
+  const createServer = async (host, credentials = options) => {
+    const server = tls.createServer(credentials, socket => { assert.equal(socket.servername, 'example.com'); socket.end(); });
     server.listen(0, host); await once(server, 'listening');
     t.after(() => new Promise(resolve => server.close(resolve)));
     return server.address().port;
@@ -42,6 +52,18 @@ test('pinned TLS connections preserve SNI and fall back between families', async
   assert.equal(result4.connection.hostnameMatches, true);
   assert.equal(result4.chain.length, 1);
   assert.equal(result4.connection.authorized, false, 'Self-signed test certificate is not trusted');
+  // OpenSSL ca supports explicit validity dates across OpenSSL versions.
+  await writeFile(`${directory}/index.txt`, '');
+  await writeFile(`${directory}/serial`, '01\n');
+  await writeFile(`${directory}/ca.cnf`, `[ca]\ndefault_ca=test\n[test]\ndatabase=${directory}/index.txt\nserial=${directory}/serial\nnew_certs_dir=${directory}\nprivate_key=${directory}/key.pem\ndefault_md=sha256\npolicy=policy\n[policy]\ncommonName=supplied\n`);
+  execFileSync('openssl', ['req', '-new', '-key', `${directory}/key.pem`, '-subj', '/CN=example.com', '-out', `${directory}/request.pem`], { stdio: 'ignore' });
+  execFileSync('openssl', ['ca', '-selfsign', '-batch', '-config', `${directory}/ca.cnf`, '-in', `${directory}/request.pem`, '-out', `${directory}/expired.pem`, '-startdate', '20000101000000Z', '-enddate', '20000102000000Z'], { stdio: 'ignore' });
+  const portExpired = await createServer('127.0.0.1', { ...options, cert: await readFile(`${directory}/expired.pem`) });
+  const expired = await connectTls('example.com', [{ address: '127.0.0.1', family: 4 }], { port: portExpired });
+  assert.ok(expired.chain.length, 'Expired certificates remain inspectable');
+  assert.equal(expired.connection.authorized, false);
+  assert.equal(expired.connection.authorizationError, 'CERT_HAS_EXPIRED');
+  assert.equal(expired.connection.hostnameMatches, true);
   let port6;
   try { port6 = await createServer('::1'); }
   catch (error) { if (['EAFNOSUPPORT', 'EADDRNOTAVAIL'].includes(error.code)) { t.diagnostic('IPv6 loopback unavailable; IPv4 fallback tested'); return; } throw error; }

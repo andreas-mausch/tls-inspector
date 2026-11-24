@@ -33,8 +33,8 @@ try {
     const page = await context.newPage();
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     let checks = 0;
-    const response = width === 320 ? { ...fixture, connection: { ...fixture.connection, address: '2606:4700:4700::1111', family: 'IPv6' } } : fixture;
-    await page.route('**/api/check?*', route => { checks++; return route.fulfill({ json: response }); });
+    let response = width === 320 ? { ...fixture, connection: { ...fixture.connection, address: '2606:4700:4700::1111', family: 'IPv6' } } : fixture;
+    await page.route('**/api/check?*', route => { checks++; return route.fulfill({ status: response.error ? 400 : 200, json: response }); });
     await page.goto(base);
     const scaling = await page.evaluate(() => ({
       zoom: getComputedStyle(document.querySelector('.window')).zoom,
@@ -105,6 +105,22 @@ try {
     assert.deepEqual(helpBadge, resultBadge, 'Use identical badge styling in help and results');
     await page.keyboard.press('Escape');
     await page.locator('#reset').click(); assert.equal(await page.locator('#empty').isVisible(), true);
+    response = {
+      ...fixture,
+      certificates: [{ ...fixture.certificates[0], validTo: 'Jan 2 00:00:00 2000 GMT' }, ...fixture.certificates.slice(1)],
+      connection: { ...fixture.connection, authorized: false, authorizationError: 'CERT_HAS_EXPIRED' },
+      validity: { validNow: false, daysRemaining: -100 }
+    };
+    await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
+    await page.locator('.summary-heading.warning').waitFor();
+    assert.equal(await page.locator('#message').isVisible(), false, 'Expired certificate is a result, not a request failure');
+    assert.match(await page.locator('#panel-general').innerText(), /CERT_HAS_EXPIRED/);
+    await page.locator('#reset').click();
+    response = { error: { code: 'TLS_CONNECTION_RESET' } };
+    await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
+    await page.locator('#message.error').waitFor();
+    assert.match(await page.locator('#message').innerText(), /abgebrochen|reset/);
+    await page.locator('#reset').click();
     await page.locator('#tab-general').focus(); await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('#tab-details').getAttribute('aria-selected'), 'true', 'Keyboard tab navigation');
     await page.reload();

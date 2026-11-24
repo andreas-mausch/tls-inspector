@@ -1,4 +1,8 @@
 export default {
+  error_TLS_CONNECTION_RESET: 'The TLS connection was reset by the destination or a device along the network path. Please try again. This does not establish that the certificate is invalid.',
+  error_TLS_CONNECTION_REFUSED: 'The destination refused the connection on port 443.',
+  error_TLS_UNREACHABLE: 'The inspection server cannot reach the destination through its resolved IP addresses.',
+  error_TLS_HANDSHAKE_FAILED: 'The TLS handshake failed. No certificate result could be produced.',
   addressFamily: 'Address family',
   commonName: 'Name (CN)', organization: 'Organization', organizationalUnit: 'Organizational unit', country: 'Country', region: 'Region', locality: 'Locality', email: 'Email',
   chainShort: 'Chain',
