@@ -6,6 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolvePublicAddresses, connectTls, tlsConnectionError } from '../network.js';
 import { InspectionError } from '../lib.js';
+import { X509Certificate } from 'node:crypto';
+import { assessCertificates } from '../certificate-assessment.js';
 
 const missing = () => Promise.reject(Object.assign(new Error('No records'), { code: 'ENODATA' }));
 test('resolves IPv4-only, IPv6-only and dual-stack domains', async () => {
@@ -64,6 +66,9 @@ test('pinned TLS connections preserve SNI, show expired certificates and fall ba
   assert.equal(expired.connection.authorized, false);
   assert.equal(expired.connection.authorizationError, 'CERT_HAS_EXPIRED');
   assert.equal(expired.connection.hostnameMatches, true);
+  const assessment = assessCertificates(expired.chain.map(raw => new X509Certificate(raw)), expired.connection);
+  assert.deepEqual(assessment.authorization.certificateIndexes, [0]);
+  assert.ok(assessment.certificates[0].issues.includes('EXPIRED'));
   let port6;
   try { port6 = await createServer('::1'); }
   catch (error) { if (['EAFNOSUPPORT', 'EADDRNOTAVAIL'].includes(error.code)) { t.diagnostic('IPv6 loopback unavailable; IPv4 fallback tested'); return; } throw error; }

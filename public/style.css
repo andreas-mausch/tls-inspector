@@ -159,6 +159,24 @@ textarea { width: 100%; min-height: 8.125rem; resize: vertical; padding: 0.625re
 .chain-list button.active { border: 1px solid var(--navy); background: #e5ebf5; box-shadow: inset 3px 0 var(--navy); }
 .chain-number { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; flex-shrink: 0; font-size: 0.75rem; background: #e5e2d9; border: 1px solid #aaa69b; color: var(--muted); }
 .chain-list button.active .chain-number { background: var(--navy); border-color: var(--navy); color: #fff; }
+.chain-list button.has-issues { border-color: #b98270; }
+.chain-list button.has-issues.active { box-shadow: inset 3px 0 #85352b; }
+.chain-list button.has-issues .chain-number { background: #f1e0d9; color: #85352b; border-color: #b98270; }
+.certificate-issue-label { display: block; font-size: 0.6875rem; color: #85352b; margin-top: 0.375rem; line-height: 1.5; overflow-wrap: anywhere; }
+.certificate-problems { padding: 0.75rem; background: #f3e6df; border: 1px solid #bd9589; margin-bottom: 1rem; }
+.certificate-problems h3, .affected-certificates h3 { font-size: 0.8125rem; margin: 0 0 0.5rem; color: #85352b; }
+.certificate-problems ul, .affected-certificates ul { list-style: none; margin: 0; padding: 0; }
+.certificate-problems li+li { margin-top: 0.75rem; }
+.certificate-problems strong { font-size: 0.75rem; }
+.certificate-problems p { font-size: 0.75rem; line-height: 1.6; margin: 0.375rem 0 0; overflow-wrap: anywhere; }
+.certificate-problems code, .trust-strip code { font-size: 0.6875rem; overflow-wrap: anywhere; }
+.certificate-neutral-note { font-size: 0.75rem; color: var(--muted); line-height: 1.6; margin: 0 0 1rem; }
+.affected-certificates { margin-top: 1rem; padding: 0.75rem; border: 1px solid #bd9589; background: #f3e6df; }
+.affected-certificates li+li { margin-top: 0.5rem; }
+.affected-certificates button { width: 100%; text-align: left; padding: 0.625rem; background: var(--paper); border: 1px solid #b98270; box-shadow: none; }
+.affected-certificates button strong, .affected-certificates button span { display: block; font-size: 0.75rem; overflow-wrap: anywhere; line-height: 1.5; }
+.affected-certificates button span { color: #85352b; margin-top: 0.375rem; }
+.affected-certificates > p { font-size: 0.75rem; line-height: 1.6; margin: 0; }
 .chain-node { min-width: 0; }
 .chain-node strong { display: block; font-size: 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
 .chain-node small { display: block; font-size: 0.6875rem; color: var(--muted); margin-top: 0.3125rem; }

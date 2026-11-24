@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { normalizeDomain, classifyPolicies, InspectionError } from './lib.js';
 import { resolvePublicAddresses, connectTls } from './network.js';
+import { assessCertificates } from './certificate-assessment.js';
 import { locales } from './public/i18n.js';
 
 const port = Number(process.env.PORT || 3000);
@@ -29,20 +30,21 @@ async function inspect(domain) {
   const addresses = await resolvePublicAddresses(domain);
   const result = await connectTls(domain, addresses);
   if (!result.chain.length) throw new InspectionError('NO_CERTIFICATE');
-  const certificates = await Promise.all(result.chain.map(async raw => {
-    const cert = new X509Certificate(raw);
+  const now = Date.now();
+  const parsed = result.chain.map(raw => new X509Certificate(raw));
+  const assessment = assessCertificates(parsed, result.connection, now);
+  const certificates = await Promise.all(parsed.map(async (cert, index) => {
     const pem = cert.toString();
     const text = await opensslText(pem);
     const key = cert.publicKey;
-    return { subject: cert.subject, issuer: cert.issuer, serialNumber: cert.serialNumber, validFrom: cert.validFrom, validTo: cert.validTo, fingerprint: cert.fingerprint, fingerprint256: cert.fingerprint256, fingerprint512: cert.fingerprint512, subjectAltName: cert.subjectAltName || null, keyUsage: cert.keyUsage || [], ca: cert.ca, publicKey: { type: key.asymmetricKeyType, details: key.asymmetricKeyDetails }, signatureAlgorithm: text.match(/Signature Algorithm:\s*([^\n]+)/)?.[1]?.trim() || null, validation: classifyPolicies(text), pem, text };
+    return { subject: cert.subject, issuer: cert.issuer, serialNumber: cert.serialNumber, validFrom: cert.validFrom, validTo: cert.validTo, fingerprint: cert.fingerprint, fingerprint256: cert.fingerprint256, fingerprint512: cert.fingerprint512, subjectAltName: cert.subjectAltName || null, keyUsage: cert.keyUsage || [], ca: cert.ca, publicKey: { type: key.asymmetricKeyType, details: key.asymmetricKeyDetails }, signatureAlgorithm: text.match(/Signature Algorithm:\s*([^\n]+)/)?.[1]?.trim() || null, validation: classifyPolicies(text), ...assessment.certificates[index], pem, text };
   }));
   for (const cert of certificates) {
     cert.publicKey.details = JSON.parse(JSON.stringify(cert.publicKey.details || {}, (_, value) => typeof value === 'bigint' ? value.toString() : value));
     if (cert.ca) cert.validation = { ...cert.validation, type: 'NA', evidence: null };
   }
   const leaf = certificates[0];
-  const now = Date.now();
-  return { domain, checkedAt: new Date().toISOString(), connection: result.connection, certificates, validity: { validNow: now >= Date.parse(leaf.validFrom) && now <= Date.parse(leaf.validTo), daysRemaining: Math.ceil((Date.parse(leaf.validTo) - now) / 86400000) }, limitations: ['limitRevocation', 'limitHandshake', 'limitTrust', 'limitNetwork'] };
+  return { domain, checkedAt: new Date(now).toISOString(), connection: result.connection, certificates, diagnostics: { authorization: assessment.authorization }, validity: { validNow: now >= Date.parse(leaf.validFrom) && now <= Date.parse(leaf.validTo), daysRemaining: Math.ceil((Date.parse(leaf.validTo) - now) / 86400000) }, limitations: ['limitRevocation', 'limitHandshake', 'limitTrust', 'limitNetwork'] };
 }
 
 const assets = { '/': ['index.html', 'text/html; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'] };

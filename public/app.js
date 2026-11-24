@@ -142,7 +142,26 @@ function selectCertificate(index) {
 }
 
 function certificateRole(cert, index) {
-  return t(index === 0 ? 'serverCertificate' : cert.ca ? 'ca' : 'issuerCertificate');
+  return t(index === 0 ? 'serverCertificate' : cert.ca && cert.selfSigned ? 'rootCertificate' : cert.ca ? 'ca' : 'issuerCertificate');
+}
+function issueText(code) {
+  return Object.hasOwn(locales[fallbackLocale].messages, `issue_${code}`) ? t(`issue_${code}`) : t('issue_CHAIN_TRUST');
+}
+function trustReason() {
+  const authorization = result.diagnostics?.authorization;
+  return authorization ? issueText(authorization.code) : result.connection.authorizationError;
+}
+function certificateProblemPanel(cert, index) {
+  const issues = cert.issues || [];
+  if (!issues.length) return result.connection.authorized ? '' : `<p class="certificate-neutral-note">${text('noCertificateIssues')}</p>`;
+  const technicalCode = result.diagnostics?.authorization?.certificateIndexes.includes(index) ? result.diagnostics.authorization.technicalCode : null;
+  return `<section class="certificate-problems"><h3>${text('certificateProblems')}</h3><ul>${issues.map(code => `<li><strong>${escape(issueText(code))}</strong><p>${text(`issueDetail_${code}`)}</p></li>`).join('')}</ul>${technicalCode ? `<p class="technical-note">${text('technicalError')}: <code>${escape(technicalCode)}</code></p>` : ''}</section>`;
+}
+function affectedCertificateSummary() {
+  const affected = result.certificates.flatMap((cert, index) => cert.issues?.length ? [{ cert, index }] : []);
+  const unassigned = result.diagnostics?.authorization?.code === 'CHAIN_TRUST';
+  if (!affected.length && !unassigned) return '';
+  return `<section class="affected-certificates">${affected.length ? `<h3>${text('affectedCertificates')}</h3><ul>${affected.map(({ cert, index }) => `<li><button type="button" data-open-problem="${index}"><strong>${escape(commonName(cert.subject))}</strong><span>${escape(certificateRole(cert, index))} · ${cert.issues.map(code => escape(issueText(code))).join(' · ')}</span></button></li>`).join('')}</ul>` : ''}${unassigned ? `<p>${text('unassignedTrust')}</p>` : ''}</section>`;
 }
 function dataRows(items) {
   return `<dl class="data-rows">${items.map(([key, value, technical = false]) => `<div><dt>${text(key)}</dt><dd${technical ? ' class="technical"' : ''}>${escape(value)}</dd></div>`).join('')}</dl>`;
@@ -169,6 +188,7 @@ function identityContent(cert) {
 function renderDetails() {
   const cert = result.certificates[selectedCertificate];
   $('#panel-details').innerHTML = `<header class="panel-heading"><div><p class="eyebrow">${escape(certificateRole(cert, selectedCertificate))} · ${text('chainPosition', { position: selectedCertificate + 1, total: result.certificates.length })}</p><h2>${escape(commonName(cert.subject))}</h2></div><button type="button" id="context-chain">${text('showChain')}</button></header>
+    ${certificateProblemPanel(cert, selectedCertificate)}
     <div class="certificate-facts">${properties([['issuedBy', commonName(cert.issuer)], ['validTo', date(cert.validTo)], ['publicKey', publicKeyLabel(cert)]])}</div>
     <div class="detail-groups">
       ${detailSection('identity', 'identityGroup', 'identityHint', identityContent(cert))}
@@ -190,7 +210,7 @@ function renderDetails() {
 function renderChainPreview() {
   if (!$('#chain-preview')) return;
   const cert = result.certificates[selectedCertificate];
-  $('#chain-preview').innerHTML = `<p class="eyebrow">${text('selectedCertificate')}</p><h3>${escape(commonName(cert.subject))}</h3><p class="preview-role">${escape(certificateRole(cert, selectedCertificate))}</p>${dataRows([['issuedBy', commonName(cert.issuer)], ['validTo', date(cert.validTo)], ['publicKey', publicKeyLabel(cert)]])}<button type="button" id="view-certificate">${text('viewCertificate')}</button>`;
+  $('#chain-preview').innerHTML = `<p class="eyebrow">${text('selectedCertificate')}</p><h3>${escape(commonName(cert.subject))}</h3><p class="preview-role">${escape(certificateRole(cert, selectedCertificate))}</p>${certificateProblemPanel(cert, selectedCertificate)}${dataRows([['issuedBy', commonName(cert.issuer)], ['validTo', date(cert.validTo)], ['publicKey', publicKeyLabel(cert)]])}<button type="button" id="view-certificate">${text('viewCertificate')}</button>`;
   $('#view-certificate').addEventListener('click', () => switchTab('details', true));
 }
 
@@ -202,7 +222,7 @@ function render() {
     : t('daysRemaining', { count: result.validity.daysRemaining });
   const checks = [
     ['hostname', connection.hostnameMatches, connection.hostnameError],
-    ['trust', connection.authorized, connection.authorizationError],
+    ['trust', connection.authorized, trustReason()],
     ['temporal', result.validity.validNow, t('expired')]
   ];
   $('#panel-general').innerHTML = `<div class="summary-heading ${good ? '' : 'warning'}"><span class="seal" aria-hidden="true">${good ? '✓' : '!'}</span><div><h2>${text(good ? 'validHeading' : 'invalidHeading')}</h2><p>${escape(result.domain)} · ${escape(connection.protocol)}</p></div></div>
@@ -211,9 +231,12 @@ function render() {
       <article class="info-card"><h3>${text('issuedBy')}</h3><p class="card-value">${escape(commonName(cert.issuer))}</p><p class="card-meta">${escape(cert.issuer.match(/(?:^|\n)O=(.*)/)?.[1] || '–')}</p></article>
       <article class="info-card validity-card"><h3>${text('temporal')}</h3><p class="card-value ${result.validity.daysRemaining <= 14 ? 'expiring' : ''}">${escape(lifetime)}</p><dl class="date-range"><div><dt>${text('validFrom')}</dt><dd>${escape(date(cert.validFrom))}</dd></div><div><dt>${text('validTo')}</dt><dd>${escape(date(cert.validTo))}</dd></div></dl></article>
       <article class="info-card"><h3>${text('validation')}</h3>${validationPresentation(cert.validation.type)}<p class="card-meta">${cert.validation.evidence ? text('evidence', { oid: cert.validation.evidence }) : text('noEvidence')}</p></article>
-    </div><ul class="check-grid">${checks.map(([key, passed, reason]) => `<li class="check-card ${passed ? 'passed' : 'failed'}"><span class="check-symbol" aria-hidden="true">${passed ? '✓' : '!'}</span><div><strong>${text(key)}</strong><span>${passed ? text(key === 'trust' ? 'chainTrusted' : key === 'temporal' ? 'valid' : 'yes') : escape(reason)}</span></div></li>`).join('')}</ul><p class="notice">${text('notice')}</p>`;
+    </div><ul class="check-grid">${checks.map(([key, passed, reason]) => `<li class="check-card ${passed ? 'passed' : 'failed'}"><span class="check-symbol" aria-hidden="true">${passed ? '✓' : '!'}</span><div><strong>${text(key)}</strong><span>${passed ? text(key === 'trust' ? 'chainTrusted' : key === 'temporal' ? 'valid' : 'yes') : escape(reason)}</span></div></li>`).join('')}</ul>${affectedCertificateSummary()}<p class="notice">${text('notice')}</p>`;
+  $('#panel-general').querySelectorAll('[data-open-problem]').forEach(button => button.addEventListener('click', () => {
+    selectCertificate(Number(button.dataset.openProblem)); switchTab('details', true);
+  }));
   renderDetails();
-  $('#panel-chain').innerHTML = `<header class="panel-heading"><div><h2>${text('chain')}</h2><p class="panel-description">${text('chainInstructions')}</p></div></header><div class="trust-strip ${connection.authorized ? 'trusted' : 'untrusted'}"><span aria-hidden="true">${connection.authorized ? '✓' : '!'}</span><div><strong>${text('chainStatus')}</strong><span>${connection.authorized ? text('chainTrusted') : escape(connection.authorizationError)}</span></div></div><div class="chain-workspace"><ol class="chain-list">${result.certificates.map((item, index) => `<li><button type="button" data-certificate="${index}" aria-pressed="${index === selectedCertificate}" class="${index === selectedCertificate ? 'active' : ''}"><span class="chain-number" aria-hidden="true">${index + 1}</span><span class="chain-node"><strong>${escape(commonName(item.subject))}</strong><small>${escape(certificateRole(item, index))}</small></span></button></li>`).join('')}</ol><aside id="chain-preview" class="chain-preview" aria-label="${text('selectedCertificate')}" aria-live="polite"></aside></div><p class="notice">${text('chainNotice')}</p>`;
+  $('#panel-chain').innerHTML = `<header class="panel-heading"><div><h2>${text('chain')}</h2><p class="panel-description">${text('chainInstructions')}</p></div></header><div class="trust-strip ${connection.authorized ? 'trusted' : 'untrusted'}"><span aria-hidden="true">${connection.authorized ? '✓' : '!'}</span><div><strong>${text('chainStatus')}</strong><span>${connection.authorized ? text('chainTrusted') : escape(trustReason())}</span>${connection.authorizationError ? `<code>${escape(connection.authorizationError)}</code>` : ''}</div></div>${result.diagnostics?.authorization?.code === 'CHAIN_TRUST' ? `<p class="certificate-neutral-note">${text('unassignedTrust')}</p>` : ''}<div class="chain-workspace"><ol class="chain-list">${result.certificates.map((item, index) => `<li><button type="button" data-certificate="${index}" aria-pressed="${index === selectedCertificate}" class="${index === selectedCertificate ? 'active' : ''}${item.issues?.length ? ' has-issues' : ''}"><span class="chain-number" aria-hidden="true">${index + 1}</span><span class="chain-node"><strong>${escape(commonName(item.subject))}</strong><small>${escape(certificateRole(item, index))}</small>${item.issues?.length ? `<span class="certificate-issue-label">! ${item.issues.map(code => escape(issueText(code))).join(' · ')}</span>` : ''}</span></button></li>`).join('')}</ol><aside id="chain-preview" class="chain-preview" aria-label="${text('selectedCertificate')}" aria-live="polite"></aside></div><p class="notice">${text('chainNotice')}</p>`;
   $('#panel-chain').querySelectorAll('[data-certificate]').forEach(button => button.addEventListener('click', () => {
     selectCertificate(Number(button.dataset.certificate));
   }));

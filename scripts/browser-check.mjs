@@ -12,6 +12,7 @@ const certificate = (name, ca = false) => ({
   fingerprint: 'AB:'.repeat(19) + 'AB', fingerprint256: 'CD:'.repeat(31) + 'CD', fingerprint512: 'EF:'.repeat(63) + 'EF',
   subjectAltName: 'DNS:example.com, DNS:*.example.com, DNS:very-long-subdomain-for-mobile-layout-regression.example.com',
   keyUsage: ['1.3.6.1.5.5.7.3.1'], ca, publicKey: { type: 'rsa', details: { modulusLength: 4096, publicExponent: '65537' } },
+  issues: [], selfSigned: false,
   signatureAlgorithm: 'sha256WithRSAEncryption', validation: { type: ca ? 'NA' : 'DV', policies: ['2.23.140.1.2.1'], evidence: ca ? null : '2.23.140.1.2.1' },
   pem: `-----BEGIN CERTIFICATE-----\n${name}\n-----END CERTIFICATE-----\n`, text: 'Certificate:\n' + 'Long technical raw output '.repeat(60)
 });
@@ -107,14 +108,39 @@ try {
     await page.locator('#reset').click(); assert.equal(await page.locator('#empty').isVisible(), true);
     response = {
       ...fixture,
-      certificates: [{ ...fixture.certificates[0], validTo: 'Jan 2 00:00:00 2000 GMT' }, ...fixture.certificates.slice(1)],
+      certificates: [{ ...fixture.certificates[0], validTo: 'Jan 2 00:00:00 2000 GMT', issues: ['EXPIRED'] }, ...fixture.certificates.slice(1)],
       connection: { ...fixture.connection, authorized: false, authorizationError: 'CERT_HAS_EXPIRED' },
+      diagnostics: { authorization: { code: 'EXPIRED', certificateIndexes: [0], technicalCode: 'CERT_HAS_EXPIRED' } },
       validity: { validNow: false, daysRemaining: -100 }
     };
     await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
     await page.locator('.summary-heading.warning').waitFor();
     assert.equal(await page.locator('#message').isVisible(), false, 'Expired certificate is a result, not a request failure');
-    assert.match(await page.locator('#panel-general').innerText(), /CERT_HAS_EXPIRED/);
+    assert.equal(await page.locator('[data-open-problem="0"]').count(), 1, 'Identify expired certificate');
+    await page.locator('[data-open-problem="0"]').click();
+    assert.match(await page.locator('#panel-details .certificate-problems').innerText(), /CERT_HAS_EXPIRED/);
+    await noOverflow('expired certificate');
+    await page.locator('#reset').click();
+    response = {
+      ...fixture,
+      certificates: [fixture.certificates[0], fixture.certificates[1], { ...fixture.certificates[2], selfSigned: true, issues: ['UNTRUSTED_ROOT'] }],
+      connection: { ...fixture.connection, authorized: false, authorizationError: 'SELF_SIGNED_CERT_IN_CHAIN' },
+      diagnostics: { authorization: { code: 'UNTRUSTED_ROOT', certificateIndexes: [2], technicalCode: 'SELF_SIGNED_CERT_IN_CHAIN' } }
+    };
+    await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
+    await page.locator('[data-open-problem="2"]').waitFor();
+    assert.equal(await page.locator('[data-open-problem]').count(), 1, 'Only the root is affected');
+    await page.locator('[data-open-problem="2"]').click();
+    assert.match(await page.locator('#panel-details h2').innerText(), /Example Root CA/);
+    assert.match(await page.locator('#panel-details .certificate-problems').innerText(), /SELF_SIGNED_CERT_IN_CHAIN/);
+    await noOverflow('untrusted root details');
+    await page.locator('#context-chain').click();
+    assert.equal(await page.locator('.chain-list .has-issues').count(), 1);
+    assert.equal(await page.locator('.chain-list .has-issues').getAttribute('data-certificate'), '2');
+    await page.locator('[data-certificate="0"]').click();
+    assert.equal(await page.locator('#chain-preview .certificate-problems').count(), 0, 'Do not blame leaf for untrusted root');
+    assert.equal(await page.locator('#chain-preview .certificate-neutral-note').count(), 1);
+    await noOverflow('untrusted chain');
     await page.locator('#reset').click();
     response = { error: { code: 'TLS_CONNECTION_RESET' } };
     await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
