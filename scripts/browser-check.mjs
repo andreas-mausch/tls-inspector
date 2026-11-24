@@ -45,8 +45,17 @@ try {
     assert.ok(Math.abs(scaling.rootSize - (width >= 900 ? 18.4 : 16)) < 0.01, 'Responsive base font size');
     assert.equal(scaling.tabBorder, '1px', 'Keep classic tab edges pixel-crisp');
     await page.locator('#language').selectOption(locale);
-    await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
+    await page.locator('#domain').fill('old.example');
+    const intercepted = await page.locator('#domain').evaluate(input => {
+      const clipboardData = new DataTransfer(); clipboardData.setData('text/plain', 'https://example.com/path?x=1');
+      return !input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    });
+    assert.equal(intercepted, true, 'Intercept URL paste before submission');
+    assert.equal(await page.locator('#domain').inputValue(), 'example.com', 'Normalize immediately in frontend');
+    assert.equal(checks, 0, 'Pasting must not send a request');
+    await page.locator('#check-button').click();
     await page.locator('.summary-heading').waitFor();
+    assert.equal(await page.locator('#domain').inputValue(), 'example.com');
     const noOverflow = async label => {
       const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
       assert.ok(dimensions.content <= dimensions.width, `${width}px ${locale} ${label}: horizontal overflow`);

@@ -8,7 +8,7 @@ export class InspectionError extends Error {
 export function normalizeDomain(input) {
   if (typeof input !== 'string' || input.length > 253 || /[\s/:?#@\\]/.test(input.trim())) throw new InspectionError('INVALID_DOMAIN');
   const domain = domainToASCII(input.trim().replace(/\.$/, '').toLowerCase());
-  if (!domain || isIP(domain) || !domain.includes('.') || !domain.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
+  if (!domain || domain.length > 253 || isIP(domain) || !domain.includes('.') || !domain.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
     throw new InspectionError('INVALID_DOMAIN');
   }
   return domain;

@@ -17,6 +17,7 @@ Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browse
 
 ## Funktionen
 
+- Domainnamen als Eingabe. Beim Einfügen einer vollständigen HTTP-/HTTPS-URL übernimmt ein Frontend-Paste-Handler sofort nur den Hostnamen ins Feld, ohne Anfrage an den Server. Pfad, Query und Fragment werden ignoriert; normale Domain-Pastes bleiben unverändert. Die TLS-Prüfung erfolgt immer auf Port 443, auch nach dem Einfügen einer HTTP-URL. Zugangsdaten, IP-Literale und nicht unterstützte Ports werden nicht automatisch übernommen. Die API akzeptiert weiterhin nur Domainnamen, keine URLs.
 - TLS-Handshake mit SNI und Hostnamenprüfung, lokale Vertrauensprüfung, Laufzeit und Resttage
 - Zertifikatskette, Subject, Issuer, SANs, Seriennummer, Signatur- und Schlüsselalgorithmus
 - SHA-256/-512/-1-Fingerabdrücke, Key Usage, vollständige OpenSSL-Erweiterungen und PEM-Export

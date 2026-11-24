@@ -19,7 +19,7 @@ export default {
   title: 'Zertifikate · TLS Inspector', desktop: 'INTERNET-SICHERHEIT', certificates: 'Zertifikate',
   file: 'Datei', view: 'Ansicht', help: 'Hilfe', language: 'Sprache',
   heading: 'Ein Blick hinter das Schloss.', intro: 'TLS-Zertifikate prüfen. Identität verstehen. Vertrauen überprüfen.',
-  domainLabel: 'Zertifikat von folgender Domain anzeigen:', check: 'Prüfen', checking: 'Prüft…',
+  domainLabel: 'Domain eingeben oder HTTP-/HTTPS-URL einfügen:', check: 'Prüfen', checking: 'Prüft…',
   hint: 'Öffentliche Domain · Port 443 · Keine Installation erforderlich', tabs: 'Zertifikatsansichten',
   general: 'Allgemein', details: 'Details', chain: 'Zertifizierungspfad', connection: 'Verbindung',
   emptyHeading: 'Für wen wurde dieses Zertifikat ausgestellt?', emptyText: 'Gib eine Domain ein, um das Serverzertifikat und seine Zertifizierungskette zu untersuchen.',
@@ -51,7 +51,7 @@ export default {
   limitNetwork: 'IPv4 und IPv6 auf Port 443; ein erreichbarer Verbindungsweg wird geprüft, nicht beide separat. Die Kette kann lokal ergänzte Zertifikate enthalten.',
   resultStatus: '{domain} · {certificates} · {time}', certificateCount: { one: '{count} Zertifikat', other: '{count} Zertifikate' },
   loading: 'Domain wird aufgelöst und TLS-Zertifikat abgerufen…', running: 'Prüfung läuft…', failed: 'Prüfung fehlgeschlagen: {reason}', noResults: 'Keine Ergebnisse',
-  error_INVALID_DOMAIN: 'Bitte einen gültigen Domainnamen eingeben, ohne URL, Pfad oder Port.', error_RATE_LIMITED: 'Zu viele Prüfungen. Bitte in einer Minute erneut versuchen.',
+  error_INVALID_DOMAIN: 'Bitte eine gültige Domain eingeben. Eingefügte HTTP-/HTTPS-URLs werden automatisch angepasst. IP-Adressen, Zugangsdaten und abweichende Ports sind nicht erlaubt.', error_RATE_LIMITED: 'Zu viele Prüfungen. Bitte in einer Minute erneut versuchen.',
   error_DNS_TIMEOUT: 'DNS-Zeitüberschreitung.', error_DNS_FAILED: 'Die Domain konnte nicht aufgelöst werden.', error_BLOCKED_TARGET: 'Diese Domain muss ausschließlich öffentliche IPv4-/IPv6-Adressen haben. Interne und reservierte Ziele sind gesperrt.',
   error_TLS_TIMEOUT: 'Zeitüberschreitung beim TLS-Verbindungsaufbau.', error_NO_CERTIFICATE: 'Der Server hat kein Zertifikat geliefert.', error_CERTIFICATE_PARSE: 'OpenSSL konnte das Zertifikat nicht lesen.',
   error_CHECK_FAILED: 'Die TLS-Prüfung konnte nicht abgeschlossen werden.', error_NETWORK: 'Der Prüfserver konnte nicht erreicht werden.'

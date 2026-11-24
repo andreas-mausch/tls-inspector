@@ -19,7 +19,7 @@ export default {
   title: 'Certificates · TLS Inspector', desktop: 'INTERNET SECURITY', certificates: 'Certificates',
   file: 'File', view: 'View', help: 'Help', language: 'Language',
   heading: 'A look behind the padlock.', intro: 'Inspect TLS certificates. Understand identity. Verify trust.',
-  domainLabel: 'Show the certificate for this domain:', check: 'Inspect', checking: 'Inspecting…',
+  domainLabel: 'Enter a domain or paste an HTTP/HTTPS URL:', check: 'Inspect', checking: 'Inspecting…',
   hint: 'Public domain · Port 443 · No installation required', tabs: 'Certificate views',
   general: 'General', details: 'Details', chain: 'Certification Path', connection: 'Connection',
   emptyHeading: 'Who was this certificate issued to?', emptyText: 'Enter a domain to examine its server certificate and certification chain.',
@@ -51,7 +51,7 @@ export default {
   limitNetwork: 'IPv4 and IPv6 on port 443; one reachable connection path is checked, not both separately. The chain may include locally added certificates.',
   resultStatus: '{domain} · {certificates} · {time}', certificateCount: { one: '{count} certificate', other: '{count} certificates' },
   loading: 'Resolving the domain and retrieving its TLS certificate…', running: 'Inspection in progress…', failed: 'Inspection failed: {reason}', noResults: 'No results',
-  error_INVALID_DOMAIN: 'Enter a valid domain name without a URL, path, or port.', error_RATE_LIMITED: 'Too many inspections. Please try again in a minute.',
+  error_INVALID_DOMAIN: 'Enter a valid domain. Pasted HTTP/HTTPS URLs are converted automatically. IP addresses, credentials and non-standard ports are not allowed.', error_RATE_LIMITED: 'Too many inspections. Please try again in a minute.',
   error_DNS_TIMEOUT: 'DNS lookup timed out.', error_DNS_FAILED: 'The domain could not be resolved.', error_BLOCKED_TARGET: 'The domain must resolve exclusively to public IPv4/IPv6 addresses. Internal and reserved targets are blocked.',
   error_TLS_TIMEOUT: 'The TLS connection timed out.', error_NO_CERTIFICATE: 'The server did not provide a certificate.', error_CERTIFICATE_PARSE: 'The certificate could not be read by OpenSSL.',
   error_CHECK_FAILED: 'The TLS inspection could not be completed.', error_NETWORK: 'Unable to contact the inspection server.'

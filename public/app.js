@@ -1,6 +1,14 @@
 import { locales, fallbackLocale, resolveLocale, translate } from './i18n.js';
+import { domainFromPastedUrl } from './input.js';
 
 const $ = selector => document.querySelector(selector);
+$('#domain').addEventListener('paste', event => {
+  const domain = domainFromPastedUrl(event.clipboardData?.getData('text/plain'));
+  if (!domain) return;
+  event.preventDefault();
+  $('#domain').value = domain;
+  $('#domain').dispatchEvent(new Event('input', { bubbles: true }));
+});
 let storedLocale;
 try { storedLocale = localStorage.getItem('tls-inspector.locale'); } catch { /* Storage may be disabled. */ }
 let locale = resolveLocale([storedLocale, ...(navigator.languages || [navigator.language])]);

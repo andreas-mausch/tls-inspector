@@ -10,7 +10,7 @@ test('serves locale modules and returns language-neutral API errors', async t =>
   const [chunk] = await once(child.stdout, 'data');
   const base = chunk.toString().match(/http:\/\/[^\s]+/)?.[0];
   assert.ok(base);
-  for (const asset of ['/i18n.js', '/locales/de.js', '/locales/en.js', '/app.js']) {
+  for (const asset of ['/i18n.js', '/locales/de.js', '/locales/en.js', '/app.js', '/input.js']) {
     const response = await fetch(`${base}${asset}`);
     assert.equal(response.status, 200, asset);
     assert.match(response.headers.get('content-type'), /javascript/);
