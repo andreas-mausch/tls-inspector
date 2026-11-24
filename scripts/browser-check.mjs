@@ -101,6 +101,11 @@ try {
     if (width <= 640) assert.equal(await page.locator('[data-section="identity"]').getAttribute('open'), null, 'Start mobile details compact');
     if (!(await page.locator('[data-section="identity"]').getAttribute('open') === '')) await page.locator('[data-section="identity"] > summary').click();
     await noOverflow('identity');
+    const chipStyle = element => {
+      const style = getComputedStyle(element);
+      return [style.fontFamily, style.fontSize, style.backgroundColor, style.borderTopColor, style.padding];
+    };
+    assert.deepEqual(await page.locator('.name-chip').first().evaluate(chipStyle), await page.locator('.domain-names li').first().evaluate(chipStyle), 'CN and SAN use the same chip styling');
     await page.locator('[data-section="crypto"] > summary').click();
     await noOverflow('cryptography');
     if (width <= 640) {

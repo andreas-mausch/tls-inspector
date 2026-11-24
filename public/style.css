@@ -129,7 +129,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .identity-attributes dd { margin: 0; font-size: 0.75rem; line-height: 1.6; overflow-wrap: anywhere; }
 .domain-names { margin-top: 0.875rem; border-top: 1px solid #e0ddd5; padding-top: 0.75rem; }
 .domain-names ul { display: flex; flex-wrap: wrap; gap: 0.375rem; list-style: none; padding: 0; margin: 0; }
-.domain-names li { font: 0.75rem/1.5 ui-monospace, 'Courier New', monospace; background: #eae8e1; border: 1px solid #d3cfc5; padding: 0.25rem 0.4375rem; overflow-wrap: anywhere; max-width: 100%; }
+.domain-names li, .name-chip { font: 0.75rem/1.5 ui-monospace, 'Courier New', monospace; background: #eae8e1; border: 1px solid #d3cfc5; padding: 0.25rem 0.4375rem; overflow-wrap: anywhere; max-width: 100%; }
+.name-chip { display: inline-block; box-sizing: border-box; }
 .detail-section { background: var(--paper); border: 1px solid #b5b1a7; min-width: 0; }
 .detail-section > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.875rem 1rem; cursor: pointer; }
 .detail-section > summary::-webkit-details-marker { display: none; }

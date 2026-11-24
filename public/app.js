@@ -186,7 +186,8 @@ function identityAttributes(subject) {
   return `<dl class="identity-attributes">${subject.split('\n').map(line => {
     const separator = line.indexOf('=');
     const attribute = line.slice(0, separator);
-    return separator < 0 ? `<div><dd>${escape(line)}</dd></div>` : `<div><dt>${Object.hasOwn(labels, attribute) ? text(labels[attribute]) : escape(attribute)}</dt><dd>${escape(line.slice(separator + 1))}</dd></div>`;
+    const value = escape(line.slice(separator + 1));
+    return separator < 0 ? `<div><dd>${escape(line)}</dd></div>` : `<div><dt>${Object.hasOwn(labels, attribute) ? text(labels[attribute]) : escape(attribute)}</dt><dd>${attribute === 'CN' ? `<span class="name-chip">${value}</span>` : value}</dd></div>`;
   }).join('')}</dl>`;
 }
 function identityContent(cert) {
