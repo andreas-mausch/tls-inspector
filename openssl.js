@@ -1,6 +1,7 @@
 import koffi from 'koffi';
 import { readFileSync } from 'node:fs';
 import { X509Certificate } from 'node:crypto';
+import { isIP } from 'node:net';
 
 // Explicit shared libraries, never Node's private OpenSSL symbols.
 const names = process.platform === 'linux' ? ['libssl.so.3', 'libcrypto.so.3']
@@ -48,6 +49,7 @@ export const native = {
     'int X509_STORE_CTX_get_error(void *ctx)', 'int X509_STORE_CTX_get_error_depth(void *ctx)',
     'const char *X509_verify_cert_error_string(long error)', 'void *X509_STORE_CTX_get0_chain(void *ctx)',
     'int X509_check_host(void *cert, const char *name, size_t len, unsigned int flags, void *peername)',
+    'int X509_check_ip_asc(void *cert, const char *ip, unsigned int flags)',
     'unsigned long ERR_get_error(void)', 'void ERR_clear_error(void)',
     'const char *ERR_reason_error_string(unsigned long code)',
     'int EVP_PKEY_get_bits(void *key)', 'int EVP_PKEY_get_base_id(void *key)', 'void EVP_PKEY_free(void *key)'
@@ -156,7 +158,8 @@ export function verifyPeer(session, domain, store = trustStore().store) {
     native.X509_VERIFY_PARAM_set_auth_level(native.X509_STORE_CTX_get0_param(ctx), 2); // 112-bit minimum security
     const authorized = native.X509_verify_cert(ctx) === 1;
     const code = native.X509_STORE_CTX_get_error(ctx);
-    const hostnameMatches = native.X509_check_host(leaf, domain, Buffer.byteLength(domain), 4, null) === 1; // no partial wildcards
+    const hostnameMatches = (isIP(domain) ? native.X509_check_ip_asc(leaf, domain, 0)
+      : native.X509_check_host(leaf, domain, Buffer.byteLength(domain), 4, null)) === 1; // no partial wildcards
     return {
       authorized, authorizationError: authorized ? null : verificationCodes[code] || `X509_V_ERR_${code}`,
       verification: { code, depth: native.X509_STORE_CTX_get_error_depth(ctx), message: native.X509_verify_cert_error_string(code) },

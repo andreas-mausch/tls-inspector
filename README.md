@@ -1,5 +1,25 @@
 # TLS Inspector
 
+## CLI
+
+Die CLI verwendet denselben Prüfkern wie die Weboberfläche, ohne laufenden Webserver:
+
+```bash
+npm run cli -- andreas-mausch.de
+npm run cli -- https://example.com:8443/path --lang en --verbose
+node cli.js example.com --json
+node cli.js example.com --export-chain example-server-chain.pem
+node cli.js example.com --export-leaf example-leaf.pem
+node cli.js nas.local:8443 --allow-private
+node cli.js 192.168.1.2 --allow-private
+node cli.js '[::1]:8443' --allow-private
+node cli.js --help
+```
+
+Die Terminalausgabe zeigt Verbindung, Zertifikatskette, Herkunft, Befunde und den erfolgreich validierten Pfad. `--verbose` ergänzt SAN, Seriennummer, Fingerprint, EKU und Policy-OIDs. Farben sind nur im Terminal aktiv; `--no-color` und `NO_COLOR` deaktivieren sie. Zertifikatsfelder werden von Terminal-Steuerzeichen bereinigt. Für maschinenlesbare Ausgabe direkt `node cli.js … --json` verwenden, damit npm keine zusätzlichen Zeilen ausgibt.
+
+Exitcodes: **0** für bestandene Zertifikatsprüfungen (Sperrstatus weiterhin ungeprüft), **1** bei nicht bestandenen Zertifikatsprüfungen, **2** bei Eingabe-, Netzwerk- oder Exportfehlern. Bei Handshakefehlern bleiben verfügbare Teilinformationen erhalten. Exporte überschreiben keine vorhandenen Dateien. Standardmäßig gelten dieselben DNS-/SSRF-Sperren wie im Web. Nur die CLI kann mit `--allow-private` interne Domains, Einzelhostnamen, `localhost` und IP-Adressen freigeben; dabei wird der Betriebssystem-Resolver inklusive Hosts-Datei verwendet. Die Web-API bietet keine solche Freigabe. Aufgelöste Adressen bleiben gepinnt und die Zeitlimits bestehen. IP-Ziele werden gegen IP-SANs geprüft und senden kein DNS-SNI. OpenSSL-Bibliotheken und CA-Bundle-Einstellungen bleiben unverändert; `TLS_CA_FILE` kann ein Bundle mit eigenen internen CAs angeben.
+
 ### Koffi/OpenSSL-Prototyp
 
 Die aktive Prüfung verwendet direkt OpenSSL 3 über Koffi. `node:net` übernimmt ausschließlich TCP und Happy Eyeballs; TLS läuft über OpenSSL-Memory-BIOs. Kein `node:tls`, kein `openssl`-Unterprozess und kein Parsen von Kommandoausgaben. Auch die Testzertifikate und lokalen TLS-Testserver verwenden die Bibliothek. Testskripte starten lediglich den Node.js-Webserver als Prozess.

@@ -1,4 +1,4 @@
-import { resolve4, resolve6 } from 'node:dns/promises';
+import { resolve4, resolve6, lookup } from 'node:dns/promises';
 import { isIP, connect } from 'node:net';
 import { native, readBio, stackCertificates, verifyPeer, negotiated, opensslErrors, trustStore } from './openssl.js';
 import { InspectionError, isPublicAddress } from './lib.js';
@@ -22,7 +22,15 @@ async function withDeadline(operation, timeoutMs) {
   } finally { clearTimeout(timer); }
 }
 
-export async function resolvePublicAddresses(domain, { lookup4 = resolve4, lookup6 = resolve6, timeoutMs = 4000 } = {}) {
+export async function resolvePublicAddresses(domain, { lookup4 = resolve4, lookup6 = resolve6, timeoutMs = 4000, allowPrivate = false, lookupLocal = lookup } = {}) {
+  if (allowPrivate) {
+    if (isIP(domain)) return [{ address: domain, family: isIP(domain) }];
+    let addresses;
+    try { addresses = await withDeadline(() => lookupLocal(domain, { all: true }), timeoutMs); }
+    catch (error) { throw new InspectionError(error.code === 'DNS_TIMEOUT' ? 'DNS_TIMEOUT' : 'DNS_FAILED'); }
+    if (!addresses.length || addresses.some(item => !isIP(item.address))) throw new InspectionError('DNS_FAILED');
+    return addresses.map(item => ({ address: item.address, family: isIP(item.address) }));
+  }
   const results = await Promise.allSettled([
     withDeadline(() => lookup6(domain), timeoutMs),
     withDeadline(() => lookup4(domain), timeoutMs)
@@ -108,7 +116,7 @@ export function connectTls(domain, addresses, { port = 443, timeoutMs = 8000, st
         biosOwned = true;
         native.SSL_set_connect_state(session);
         const sni = Buffer.from(`${domain}\0`);
-        if (native.SSL_ctrl(session, 55, 0, sni) !== 1) throw new Error('OPENSSL_SNI');
+        if (!isIP(domain) && native.SSL_ctrl(session, 55, 0, sni) !== 1) throw new Error('OPENSSL_SNI');
         const alpn = Buffer.from([2, 104, 50, 8, 104, 116, 116, 112, 47, 49, 46, 49]);
         if (native.SSL_set_alpn_protos(session, alpn, alpn.length) !== 0) throw new Error('OPENSSL_ALPN');
         step();

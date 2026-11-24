@@ -1,55 +1,13 @@
 import http from 'node:http';
-import { X509Certificate } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { normalizeTarget, classifyPolicies, InspectionError } from './lib.js';
-import { resolvePublicAddresses, connectTls } from './network.js';
-import { assessCertificates } from './certificate-assessment.js';
-import { completeChain } from './chain-completion.js';
-import { certificateMetadata, trustStore } from './openssl.js';
+import { normalizeTarget, InspectionError } from './lib.js';
+import { inspect } from './inspection.js';
 import { locales } from './public/i18n.js';
 
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || '127.0.0.1';
 let active = 0;
 const rates = new Map();
-
-async function inspect({ domain, port }) {
-  const addresses = await resolvePublicAddresses(domain);
-  let result;
-  try { result = await connectTls(domain, addresses, { port }); }
-  catch (error) {
-    if (error.connection) error.partial = { domain, checkedAt: new Date().toISOString(), connection: error.connection, certificates: [] };
-    throw error;
-  }
-  if (!result.chain.length) throw new InspectionError('NO_CERTIFICATE');
-  const now = Date.now();
-  const serverChain = { ...result.serverChain, certificates: result.chain.map(pem => {
-    const cert = new X509Certificate(pem);
-    return { pem, subject: cert.subject, issuer: cert.issuer, fingerprint256: cert.fingerprint256 };
-  }) };
-  const validatedChain = result.validatedChain.map(pem => {
-    const cert = new X509Certificate(pem);
-    return { pem, subject: cert.subject, issuer: cert.issuer, fingerprint256: cert.fingerprint256 };
-  });
-  const completed = completeChain(result.chain.map(raw => new X509Certificate(raw)));
-  const parsed = completed.certificates;
-  const assessment = assessCertificates(parsed, result.connection, now, completed.links);
-  const certificates = await Promise.all(parsed.map(async (cert, index) => {
-    const pem = cert.toString();
-    const { text, signatureAlgorithm, policies } = certificateMetadata(pem);
-    const key = cert.publicKey;
-    return { subject: cert.subject, issuer: cert.issuer, serialNumber: cert.serialNumber, validFrom: cert.validFrom, validTo: cert.validTo, fingerprint: cert.fingerprint, fingerprint256: cert.fingerprint256, fingerprint512: cert.fingerprint512, subjectAltName: cert.subjectAltName || null, keyUsage: cert.keyUsage || [], ca: cert.ca, publicKey: { type: key.asymmetricKeyType, details: key.asymmetricKeyDetails }, signatureAlgorithm, validation: classifyPolicies(policies), ...assessment.certificates[index], pem, text };
-  }));
-  for (const cert of certificates) {
-    cert.source = completed.sources[certificates.indexOf(cert)];
-    cert.chainLink = completed.links[certificates.indexOf(cert)];
-    cert.inTrustStore = completed.inTrustStore[certificates.indexOf(cert)];
-    cert.publicKey.details = JSON.parse(JSON.stringify(cert.publicKey.details || {}, (_, value) => typeof value === 'bigint' ? value.toString() : value));
-    if (cert.ca) cert.validation = { ...cert.validation, type: 'NA', evidence: null };
-  }
-  const leaf = certificates[0];
-  return { domain, checkedAt: new Date(now).toISOString(), connection: result.connection, certificates, serverChain, validatedChain, trustStore: trustStore().path, diagnostics: { authorization: assessment.authorization }, validity: { validNow: now >= Date.parse(leaf.validFrom) && now <= Date.parse(leaf.validTo), daysRemaining: Math.ceil((Date.parse(leaf.validTo) - now) / 86400000) }, limitations: ['limitRevocation', 'limitHandshake', 'limitTrust', 'limitNetwork'] };
-}
 
 const assets = { '/': ['index.html', 'text/html; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'] };
 assets['/favicon.svg'] = ['favicon.svg', 'image/svg+xml'];
