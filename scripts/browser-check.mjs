@@ -81,6 +81,16 @@ try {
     if (width <= 640) assert.equal(await page.locator('[data-section="identity"]').getAttribute('open'), null, 'Start mobile details compact');
     if (!(await page.locator('[data-section="identity"]').getAttribute('open') === '')) await page.locator('[data-section="identity"] > summary').click();
     await noOverflow('identity');
+    await page.locator('[data-section="crypto"] > summary').click();
+    await noOverflow('cryptography');
+    if (width <= 640) {
+      const rowsDoNotOverlap = await page.locator('[data-section="crypto"] .data-rows > div').evaluateAll(rows => rows.every(row => {
+        const label = row.querySelector('dt').getBoundingClientRect();
+        const value = row.querySelector('dd').getBoundingClientRect();
+        return value.top >= label.bottom;
+      }));
+      assert.equal(rowsDoNotOverlap, true, 'Mobile labels sit above their values without overlap');
+    }
     await page.locator('[data-section="fingerprints"] > summary').click(); await noOverflow('fingerprints');
     await page.locator('[data-section="raw"] > summary').click(); await noOverflow('raw');
     await page.locator('.raw-openssl summary').click(); await noOverflow('OpenSSL');

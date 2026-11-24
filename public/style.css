@@ -120,7 +120,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .identity-columns h3, .domain-names h3 { font-size: 0.75rem; font-weight: normal; color: var(--navy); margin: 0 0 0.625rem; }
 .identity-attributes { margin: 0; }
 .identity-attributes > div { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: 0.75rem; padding: 0.3125rem 0; }
-.identity-attributes dt { font-size: 0.6875rem; color: var(--muted); line-height: 1.6; }
+.identity-attributes dt { font-size: 0.6875rem; color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; min-width: 0; }
 .identity-attributes dd { margin: 0; font-size: 0.75rem; line-height: 1.6; overflow-wrap: anywhere; }
 .domain-names { margin-top: 0.875rem; border-top: 1px solid #e0ddd5; padding-top: 0.75rem; }
 .domain-names ul { display: flex; flex-wrap: wrap; gap: 0.375rem; list-style: none; padding: 0; margin: 0; }
@@ -137,7 +137,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .data-rows { margin: 0; }
 .data-rows > div { display: grid; grid-template-columns: minmax(6.875rem, 30%) minmax(0, 1fr); gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid #e0ddd5; }
 .data-rows > div:last-child { border-bottom: 0; }
-.data-rows dt { font-size: 0.75rem; line-height: 1.6; color: var(--muted); }
+.data-rows dt { font-size: 0.75rem; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
 .data-rows dd { margin: 0; font-size: 0.8125rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
 .technical { font-family: ui-monospace, 'Courier New', monospace; font-size: 0.75rem !important; }
 .panel-actions { display: flex; justify-content: end; margin-top: 0.875rem; }
@@ -280,8 +280,6 @@ textarea { width: 100%; min-height: 8.125rem; resize: vertical; padding: 0.625re
   .chain-node strong { font-size: 0.8125rem; }
   .chain-node small { font-size: 0.75rem; }
   .chain-preview { padding: 0.875rem; }
-  .chain-preview .data-rows > div { display: grid; grid-template-columns: 5.625rem minmax(0, 1fr); gap: 0.625rem; }
-  .chain-preview dd { margin-top: 0; }
   .connection-hero { padding: 1rem; gap: 1rem; }
   .connection-hero strong { font-size: 1.3125rem; }
   .connection-hero > div+div { padding-left: 1rem; }
