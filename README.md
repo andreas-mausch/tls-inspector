@@ -1,6 +1,6 @@
 # TLS Inspector
 
-Website auf Deutsch und Englisch mit Windows-2000-Look: Allgemein, Details, Zertifizierungspfad und Verbindung. Echte serverseitige TLS-Prüfung, keine Beispieldaten.
+Website auf Deutsch und Englisch mit Windows-2000-Look: Allgemein, Details, Zertifikatskette und Verbindung. Echte serverseitige TLS-Prüfung, keine Beispieldaten.
 
 ## Start
 
@@ -26,7 +26,7 @@ Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browse
 - TLS-Version, Cipher, ALPN, temporärer Schlüssel und Zieladresse
 - Tastaturbedienbare Tabs, responsive Darstellung, Lade- und Fehlerzustände
 - Kompakte Desktop-Übersicht mit Identitäts-, Laufzeit- und Validierungskarten sowie separaten Prüfstatus-Anzeigen. Details sind nach Identität, Kryptografie, Richtlinien, Fingerabdrücken und Originalzertifikat gegliedert und gezielt aufklappbar. Alle technischen Originalwerte bleiben erhalten.
-- Die Kette wird ausschließlich im Zertifizierungspfad dargestellt. Auswahl zeigt dort eine Vorschau, ohne den Tab zu wechseln. „Zertifikatsdetails öffnen“ führt zu den vollständigen Details mit Name, Rolle und Position; ein CA-Zertifikat wird nicht allein aufgrund seiner Position als Root bezeichnet.
+- Die Kette wird ausschließlich im Tab „Zertifikatskette“ dargestellt. Auswahl zeigt dort eine Vorschau, ohne den Tab zu wechseln. „Zertifikatsdetails öffnen“ führt zu den vollständigen Details mit Name, Rolle und Position; ein CA-Zertifikat wird nicht allein aufgrund seiner Position als Root bezeichnet.
 - Zertifikatsprobleme werden konkret zugeordnet: Laufzeit, Domainabgleich am Serverzertifikat, Signaturprüfung gegenüber dem angezeigten Aussteller und CA-Kennzeichnung. Bei einem vom TLS-Stack gemeldeten selbstsignierten, nicht vertrauten Root wird genau dieser Eintrag markiert — nicht pauschal die gesamte Kette. Übersicht, Ketteneintrag, Vorschau und Details nennen die betroffenen Zertifikate. Selbstsignierte vertrauenswürdige Roots werden nicht als Fehler gewertet.
 - Der Verbindungs-Tab trennt TLS-/ALPN-Kennzahlen, Zieladresse und Kryptografie. Mobile: randfüllendes Fenster, kompakter Kopfbereich nach der Prüfung, kurze Tab-Beschriftungen, größere Touch-Ziele und umbrechende technische Werte statt gequetschter Desktop-Tabellen.
 - Schriftgrößen, Abstände und Layoutmaße verwenden `rem` statt CSS-Zoom. Ab 900 Pixeln erhöht eine gemeinsame Basisgröße die Darstellung um 15 %. Die prozentuale Basis berücksichtigt die Browser-Schriftgrößeneinstellung; feine Win2000-Rahmen bleiben 1–2 Pixel breit.
