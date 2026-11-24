@@ -89,3 +89,14 @@ test('validated path highlights certificates with findings by exact fingerprint'
   assert.doesNotMatch(path, /\x1b\[31;1m  2:/);
   assert.ok(!formatReport(result).includes('\x1b'));
 });
+
+test('OpenSSL verification shows OK on success and code and depth only on failure', () => {
+  const result = { domain: 'example.com', connection: { verification: { code: 0, message: 'ok', depth: 0 } } };
+  const success = formatReport(result);
+  assert.match(success, /OpenSSL-Kettenprüfung: OK/);
+  assert.doesNotMatch(success, /Tiefe 0|OpenSSL: 0/);
+  assert.match(formatReport(result, { lang: 'en' }), /OpenSSL chain verification: OK/);
+  result.connection.verification = { code: 10, message: 'certificate has expired', depth: 1 };
+  assert.match(formatReport(result, { color: true }), /\x1b\[31;1m  OpenSSL-Kettenprüfung: 10 · certificate has expired · Tiefe 1/);
+  assert.match(formatReport(result, { lang: 'en' }), /OpenSSL chain verification: 10 · certificate has expired · depth 1/);
+});

@@ -77,7 +77,9 @@ export function formatReport(result, { lang = 'de', color = false, width = 80, v
   row(t('Schlüsselaushandlung', 'Key exchange'), c.ephemeralKey ? [c.ephemeralKey.name || c.ephemeralKey.type, c.ephemeralKey.size && `${c.ephemeralKey.size} bit`].filter(Boolean).join(' · ') : null);
   row('Hostname', c.hostnameMatches ? 'OK' : c.hostnameError, c.hostnameMatches === false ? '31;1' : undefined);
   row(t('Vertrauenskette', 'Chain trust'), c.authorized ? 'OK' : c.authorizationError, c.authorized === false ? '31;1' : undefined);
-  if (c.verification) row('OpenSSL', `${c.verification.code} · ${c.verification.message} · ${t('Tiefe', 'depth')} ${c.verification.depth}`, c.verification.code ? '31;1' : undefined);
+  if (c.verification) row(t('OpenSSL-Kettenprüfung', 'OpenSSL chain verification'),
+    c.verification.code === 0 ? 'OK' : `${c.verification.code} · ${c.verification.message} · ${t('Tiefe', 'depth')} ${c.verification.depth}`,
+    c.verification.code ? '31;1' : undefined);
   if (c.errorCode) row(t('Fehler', 'Error'), c.errorCode, '31;1');
   return `${lines.join('\n')}\n`;
 }
