@@ -98,8 +98,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .check-card span:not(.check-symbol) { color: #3b543b; margin-top: 3px; }
 .check-card.failed { background: #f1e0d9; border-color: #bd9589; }
 .check-card.failed span { color: #85352b; }
-.check-card.not-checked { background: #e4e1da; border-color: #aaa69e; }
-.check-card.not-checked span { color: #595750; }
+.summary-heading .revocation-hint { font-size: 0.6875rem; color: var(--muted); }
 .certificate-source { display: block; font-size: 0.6875rem; color: var(--muted); margin-top: 0.25rem; }
 .chain-source-divider { border-top: 2px dashed #839d83; padding-top: 0.75rem; margin: 1rem 0 0.5rem; font-size: 0.75rem; color: #3b543b; }
 .local-certificate button { background: #e7ebe2; }

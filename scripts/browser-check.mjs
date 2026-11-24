@@ -58,9 +58,10 @@ try {
     await page.locator('#check-button').click();
     await page.locator('.summary-heading').waitFor();
     await page.waitForFunction(() => /1[,.]240 ms/.test(document.querySelector('#status').textContent));
-    assert.match(await page.locator('.summary-heading h2').innerText(), /durchgeführten Prüfungen|performed checks/);
-    assert.match(await page.locator('.check-card.not-checked').innerText(), /Nicht geprüft|Not checked/);
-    assert.equal(await page.locator('.check-card.not-checked.passed').count(), 0);
+    assert.match(await page.locator('.summary-heading h2').innerText(), /Zertifikatsprüfung bestanden|Certificate checks passed/);
+    assert.match(await page.locator('.summary-heading .revocation-hint').innerText(), /Sperrstatus nicht geprüft|Revocation status not checked/);
+    assert.equal(await page.locator('.summary-heading > div > p').count(), 1, 'Only the revocation hint remains below the heading');
+    assert.equal(await page.locator('.check-card.not-checked').count(), 0);
     const resultBadge = await page.locator('#panel-general [data-validation="DV"]').evaluate(element => ({
       color: getComputedStyle(element).backgroundColor,
       fontSize: getComputedStyle(element).fontSize,
