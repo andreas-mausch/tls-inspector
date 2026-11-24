@@ -67,6 +67,10 @@ try {
       assert.ok(dimensions.content <= dimensions.width, `${width}px ${locale} ${label}: horizontal overflow`);
     };
     assert.equal(await page.locator('[role="tab"]').count(), 3);
+    if (width <= 640) {
+      const tabs = await page.locator('[role="tab"]').evaluateAll(elements => elements.map(element => ({ height: element.getBoundingClientRect().height, fontSize: parseFloat(getComputedStyle(element).fontSize) })));
+      assert.ok(tabs.every(tab => tab.height >= 36 && tab.height <= 38 && tab.fontSize >= 14), 'Compact mobile tabs with readable labels');
+    }
     for (const tab of ['general', 'chain', 'connection']) {
       await page.locator(`#tab-${tab}`).click(); await noOverflow(tab);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/${width}-${locale}-${tab}.png`, fullPage: true });
