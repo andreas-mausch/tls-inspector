@@ -21,7 +21,8 @@ npm start
 - DV/OV/EV anhand der standardisierten CA/Browser-Forum-Policy-OIDs; sonst ausdrücklich „Unbekannt“ (auch für nicht zugeordnete herstellerspezifische EV-Policies)
 - TLS-Version, Cipher, ALPN, temporärer Schlüssel und Zieladresse
 - Tastaturbedienbare Tabs, responsive Darstellung, Lade- und Fehlerzustände
-- Der Details-Tab zeigt Name, Rolle und Position des ausgewählten Zertifikats sowie eine anklickbare Kette (Server → Aussteller). Die Auswahl bleibt mit dem Zertifizierungspfad synchron; ein CA-Zertifikat wird nicht allein aufgrund seiner Position als Root bezeichnet.
+- Kompakte Übersicht mit Identitäts-, Laufzeit- und Validierungskarten sowie separaten Prüfstatus-Anzeigen. Vollständige Subject-/Issuer-Daten bleiben in den Details verfügbar. Desktop: Feldliste und Feldwert nebeneinander. Mobile: gestapelte Bereiche, kompakte intern scrollbare Feldliste, umbrechende Tabs und größere Bedienelemente.
+- Der Details-Tab zeigt eine kompakte Zertifikatsauswahl mit Name, Rolle und Position (Server → Aussteller) sowie einen direkten Link zum Zertifizierungspfad. Die Auswahl bleibt synchron; ein CA-Zertifikat wird nicht allein aufgrund seiner Position als Root bezeichnet.
 - Funktionale Menüs: Datei (PEM-Export des ausgewählten Zertifikats, Zurücksetzen), Ansicht (Tabs), Hilfe (Prüfumfang und DV/OV/EV). Ohne Prüfergebnis sind Export und Ansichtsaktionen deaktiviert. Native Menü-Disclosures und modale Hilfedialoge unterstützen Tastaturbedienung und Escape.
 
 ## Übersetzungen / Internationalisierung

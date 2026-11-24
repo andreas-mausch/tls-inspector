@@ -1,4 +1,6 @@
 export default {
+  showChain: 'Show chain',
+  daysExpired: { one: 'Expired {count} day ago', other: 'Expired {count} days ago' },
   selectedCertificate: 'Selected certificate', chainPosition: 'Position {position} of {total} · Server → issuer',
   certificateNavigation: 'Select a certificate in the chain',
   applicationMenu: 'Application menu', helpScope: 'What is checked?', helpValidation: 'DV, OV and EV explained', close: 'Close',

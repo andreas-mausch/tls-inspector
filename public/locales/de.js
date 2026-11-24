@@ -1,4 +1,6 @@
 export default {
+  showChain: 'Kette anzeigen',
+  daysExpired: { one: 'Seit {count} Tag abgelaufen', other: 'Seit {count} Tagen abgelaufen' },
   selectedCertificate: 'Ausgewähltes Zertifikat', chainPosition: 'Position {position} von {total} · Server → Aussteller',
   certificateNavigation: 'Zertifikat in der Kette auswählen',
   applicationMenu: 'Anwendungsmenü', helpScope: 'Was wird geprüft?', helpValidation: 'DV, OV und EV erklärt', close: 'Schließen',

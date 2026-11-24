@@ -18,7 +18,13 @@
     <div class="tab-body">
       <section id="empty" class="empty"><div class="empty-symbol" aria-hidden="true">▤</div><h2 data-i18n="emptyHeading">Für wen wurde dieses Zertifikat ausgestellt?</h2><p data-i18n="emptyText">Gib eine Domain ein, um das Serverzertifikat und seine Zertifizierungskette zu untersuchen.</p><div class="empty-badges"><span data-i18n="dvBadge">DV · Domain</span><span data-i18n="ovBadge">OV · Organisation</span><span data-i18n="evBadge">EV · Erweitert</span></div><small data-i18n="emptyNote">Echte Verbindungsdaten. Keine simulierten Ergebnisse.</small></section>
       <section id="panel-general" role="tabpanel" aria-labelledby="tab-general" hidden></section>
-      <section id="panel-details" role="tabpanel" aria-labelledby="tab-details" hidden><p class="section-description" data-i18n="detailsHint">Wählen Sie ein Feld aus, um seinen vollständigen Wert anzuzeigen.</p><div class="details-table"><table><thead><tr><th data-i18n="field">Feld</th><th data-i18n="value">Wert</th></tr></thead><tbody id="detail-rows"></tbody></table></div><label class="value-label" for="detail-value" data-i18n="fieldValue">Feldwert:</label><textarea id="detail-value" readonly rows="6"></textarea><button id="download" class="secondary" data-i18n="export">In Datei exportieren…</button></section>
+      <section id="panel-details" role="tabpanel" aria-labelledby="tab-details" hidden>
+        <p class="section-description" data-i18n="detailsHint">Wählen Sie ein Feld aus, um seinen vollständigen Wert anzuzeigen.</p>
+        <div class="details-layout">
+          <div class="details-table"><table><thead><tr><th data-i18n="field">Feld</th><th data-i18n="value">Wert</th></tr></thead><tbody id="detail-rows"></tbody></table></div>
+          <div class="detail-inspector"><label class="value-label" for="detail-value" id="detail-label" data-i18n="fieldValue">Feldwert:</label><textarea id="detail-value" readonly rows="6"></textarea><button id="download" class="secondary" data-i18n="export">In Datei exportieren…</button></div>
+        </div>
+      </section>
       <section id="panel-chain" role="tabpanel" aria-labelledby="tab-chain" hidden></section>
       <section id="panel-connection" role="tabpanel" aria-labelledby="tab-connection" hidden></section>
     </div>

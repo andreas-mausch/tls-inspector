@@ -133,15 +133,12 @@ function renderCertificateContext() {
     $('#panel-details').prepend(context);
   }
   const cert = result.certificates[selectedCertificate];
-  context.innerHTML = `<div class="context-heading">${text('selectedCertificate')}</div><strong class="context-name">${escape(commonName(cert.subject))}</strong><p class="context-position">${text(selectedCertificate === 0 ? 'serverCertificate' : cert.ca ? 'ca' : 'issuerCertificate')} · ${text('chainPosition', { position: selectedCertificate + 1, total: result.certificates.length })}</p><nav aria-label="${text('certificateNavigation')}"><ol class="certificate-breadcrumb">${result.certificates.map((item, index) => `<li><button type="button" data-context-certificate="${index}" aria-pressed="${index === selectedCertificate}"${index === selectedCertificate ? ' aria-current="true"' : ''}>${escape(commonName(item.subject))}</button></li>`).join('')}</ol></nav>`;
-  context.querySelectorAll('[data-context-certificate]').forEach(button => {
-    button.addEventListener('click', () => {
-      const index = Number(button.dataset.contextCertificate);
-      selectCertificate(index);
-      // Rendering replaces the breadcrumb buttons; restore keyboard focus.
-      context.querySelector(`[data-context-certificate="${index}"]`).focus();
-    });
+  context.innerHTML = `<div class="context-picker"><label for="certificate-select">${text('selectedCertificate')}</label><select id="certificate-select">${result.certificates.map((item, index) => `<option value="${index}"${index === selectedCertificate ? ' selected' : ''}>${index + 1}. ${escape(commonName(item.subject))}</option>`).join('')}</select><p class="context-position">${text(selectedCertificate === 0 ? 'serverCertificate' : cert.ca ? 'ca' : 'issuerCertificate')} · ${text('chainPosition', { position: selectedCertificate + 1, total: result.certificates.length })}</p></div><button type="button" id="context-chain">${text('showChain')}</button>`;
+  $('#certificate-select').addEventListener('change', event => {
+    selectCertificate(Number(event.target.value));
+    $('#certificate-select').focus();
   });
+  $('#context-chain').addEventListener('click', () => switchTab('chain', true));
 }
 
 function renderDetails() {
@@ -163,6 +160,8 @@ function renderDetails() {
       selectedField = index;
       document.querySelectorAll('#detail-rows tr').forEach(other => other.classList.remove('selected'));
       row.classList.add('selected'); $('#detail-value').value = value;
+      $('#detail-label').textContent = t(key);
+      document.querySelectorAll('#detail-rows button').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
     });
     field.append(button); row.append(field, preview); $('#detail-rows').append(row);
   });
@@ -172,12 +171,21 @@ function renderDetails() {
 function render() {
   const cert = result.certificates[0]; const connection = result.connection;
   const good = connection.authorized && connection.hostnameMatches && result.validity.validNow;
-  $('#panel-general').innerHTML = `<div class="summary-heading ${good ? '' : 'warning'}"><span class="seal" aria-hidden="true">${good ? '✹' : '⚠'}</span><div><h2>${text(good ? 'validHeading' : 'invalidHeading')}</h2><p>${escape(result.domain)} · ${escape(connection.protocol)}</p></div></div><div class="validation-box"><span class="validation-badge">${escape(validationType(cert))}</span><div><p>${text(`validation${cert.validation.type}`)}</p><small>${cert.validation.evidence ? text('evidence', { oid: cert.validation.evidence }) : text('noEvidence')}</small></div></div>${properties([
-    ['issuedTo', cert.subject], ['issuedBy', cert.issuer], ['validFrom', date(cert.validFrom)],
-    ['validTo', t('remaining', { date: date(cert.validTo), days: t('daysRemaining', { count: result.validity.daysRemaining }) })],
-    ['hostname', connection.hostnameMatches ? t('yes') : connection.hostnameError], ['trust', connection.authorized ? t('trusted') : connection.authorizationError],
-    ['temporal', t(result.validity.validNow ? 'valid' : 'expired')]
-  ])}<p class="notice">${text('notice')}</p>`;
+  const lifetime = result.validity.daysRemaining < 0
+    ? t('daysExpired', { count: Math.abs(result.validity.daysRemaining) })
+    : t('daysRemaining', { count: result.validity.daysRemaining });
+  const checks = [
+    ['hostname', connection.hostnameMatches, connection.hostnameError],
+    ['trust', connection.authorized, connection.authorizationError],
+    ['temporal', result.validity.validNow, t('expired')]
+  ];
+  $('#panel-general').innerHTML = `<div class="summary-heading ${good ? '' : 'warning'}"><span class="seal" aria-hidden="true">${good ? '✓' : '!'}</span><div><h2>${text(good ? 'validHeading' : 'invalidHeading')}</h2><p>${escape(result.domain)} · ${escape(connection.protocol)}</p></div></div>
+    <div class="overview-grid">
+      <article class="info-card"><h3>${text('issuedTo')}</h3><p class="card-value">${escape(commonName(cert.subject))}</p><p class="card-meta">${escape(cert.subject.match(/(?:^|\n)O=(.*)/)?.[1] || result.domain)}</p></article>
+      <article class="info-card"><h3>${text('issuedBy')}</h3><p class="card-value">${escape(commonName(cert.issuer))}</p><p class="card-meta">${escape(cert.issuer.match(/(?:^|\n)O=(.*)/)?.[1] || '–')}</p></article>
+      <article class="info-card validity-card"><h3>${text('temporal')}</h3><p class="card-value ${result.validity.daysRemaining <= 14 ? 'expiring' : ''}">${escape(lifetime)}</p><dl class="date-range"><div><dt>${text('validFrom')}</dt><dd>${escape(date(cert.validFrom))}</dd></div><div><dt>${text('validTo')}</dt><dd>${escape(date(cert.validTo))}</dd></div></dl></article>
+      <article class="info-card"><h3>${text('validation')}</h3><div class="validation-inline"><span class="validation-badge">${escape(validationType(cert))}</span><p>${text(`validation${cert.validation.type}`)}</p></div><p class="card-meta">${cert.validation.evidence ? text('evidence', { oid: cert.validation.evidence }) : text('noEvidence')}</p></article>
+    </div><ul class="check-grid">${checks.map(([key, passed, reason]) => `<li class="check-card ${passed ? 'passed' : 'failed'}"><span class="check-symbol" aria-hidden="true">${passed ? '✓' : '!'}</span><div><strong>${text(key)}</strong><span>${passed ? text(key === 'trust' ? 'chainTrusted' : key === 'temporal' ? 'valid' : 'yes') : escape(reason)}</span></div></li>`).join('')}</ul><p class="notice">${text('notice')}</p>`;
   renderDetails();
   $('#panel-chain').innerHTML = `<h2 class="chain-heading">${text('chainHeading')}</h2><ul class="chain-list">${result.certificates.map((item, index) => ({ item, index })).reverse().map(({ item, index }) => `<li><button data-certificate="${index}" class="${index === selectedCertificate ? 'active' : ''}">▤ &nbsp; ${escape(commonName(item.subject))}</button><small>${text(index === 0 ? 'serverCertificate' : item.ca ? 'ca' : 'issuerCertificate')} · ${text('until', { date: date(item.validTo) })}</small></li>`).join('')}</ul><p class="notice">${text('chainNotice')}</p><div id="chain-status">${properties([['chainStatus', connection.authorized ? t('chainTrusted') : connection.authorizationError]])}</div>`;
   $('#panel-chain').querySelectorAll('[data-certificate]').forEach(button => button.addEventListener('click', () => {
@@ -187,7 +195,7 @@ function render() {
   $('#panel-connection').innerHTML = `<h2 class="connection-heading">${text('connectionHeading')}</h2>${properties([
     ['sni', result.domain], ['address', `${connection.address}:${connection.port}`], ['protocol', connection.protocol],
     ['cipher', connection.cipher.standardName || connection.cipher.name], ['alpn', connection.alpn || t('notNegotiated')],
-    ['ephemeral', connection.ephemeralKey ? JSON.stringify(connection.ephemeralKey) : t('none')], ['checkedAt', date(result.checkedAt)]
+    ['ephemeral', connection.ephemeralKey ? [connection.ephemeralKey.name || connection.ephemeralKey.type, connection.ephemeralKey.size ? `${connection.ephemeralKey.size} bit` : null].filter(Boolean).join(' · ') : t('none')], ['checkedAt', date(result.checkedAt)]
   ])}`;
   switchTab(currentTab);
 }
