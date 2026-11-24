@@ -16,11 +16,11 @@ test('blockiert interne, reservierte und Dokumentationsadressen', () => {
   for (const ip of ['1.1.1.1', '8.8.8.8', '172.32.0.1', '93.184.216.34']) assert.equal(isPublicIPv4(ip), true, ip);
 });
 test('DV, OV und EV nur anhand eindeutiger Policy-OIDs', () => {
-  assert.equal(classifyPolicies('Policy: 2.23.140.1.2.1').type, 'DV');
-  assert.equal(classifyPolicies('Policy: 2.23.140.1.2.2').type, 'OV');
-  assert.equal(classifyPolicies('Policy: 2.23.140.1.1\nPolicy: 2.23.140.1.2.2').type, 'EV');
-  assert.equal(classifyPolicies('Subject: O=Example Inc\nPolicy: 1.2.3.4').type, 'UNKNOWN');
-  assert.equal(classifyPolicies('Policy: 2.23.140.1.2.10').type, 'UNKNOWN');
+  assert.equal(classifyPolicies(['2.23.140.1.2.1']).type, 'DV');
+  assert.equal(classifyPolicies(['2.23.140.1.2.2']).type, 'OV');
+  assert.equal(classifyPolicies(['2.23.140.1.1', '2.23.140.1.2.2']).type, 'EV');
+  assert.equal(classifyPolicies(['1.2.3.4']).type, 'UNKNOWN');
+  assert.equal(classifyPolicies(['2.23.140.1.2.10']).type, 'UNKNOWN');
 });
 
 test('IPv6 blocks local, reserved, documentation and transition addresses', () => {

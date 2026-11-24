@@ -3,7 +3,7 @@ import { domainFromPastedUrl } from './input.js';
 import { certificateDate } from './dates.js';
 import { keyExchangeProperties, keyExchangeDescription } from './key-exchange.js';
 import { cipherProperties } from './cipher.js';
-import { tlsChainPem } from './export.js';
+import { serverChainPem } from './export.js';
 
 const $ = selector => document.querySelector(selector);
 $('#domain').addEventListener('paste', event => {
@@ -40,7 +40,7 @@ function properties(items) { return `<dl class="properties">${items.map(([key, v
 
 function renderState() {
   $('.window').classList.toggle('has-result', Boolean(result));
-  document.querySelectorAll('[data-requires-result]').forEach(button => { button.disabled = !result || button.dataset.action === 'export' && !result.certificates.length || button.dataset.action === 'export-chain' && !result.certificates.some(cert => cert.source === 'tls'); });
+  document.querySelectorAll('[data-requires-result]').forEach(button => { button.disabled = !result || button.dataset.action === 'export' && !result.certificates.length || button.dataset.action === 'export-chain' && !result.certificates.some(cert => cert.source === 'server'); });
   $('#check-button').disabled = Boolean(request);
   $('#check-button').textContent = t(request ? 'checking' : 'check');
   $('#message').hidden = !request && !errorCode;
@@ -102,7 +102,7 @@ document.querySelectorAll('[data-action]').forEach(button => {
     button.closest('.menu').querySelector('summary').focus();
     const action = button.dataset.action;
     if (action === 'export') exportCertificate();
-    else if (action === 'export-chain') exportTlsChain();
+    else if (action === 'export-chain') exportServerChain();
     else if (action === 'reset') resetInspection();
     else if (['general', 'chain', 'connection'].includes(action)) switchTab(action, true);
     else {
@@ -264,6 +264,14 @@ function render() {
     button.querySelector('span').innerHTML = `${roleBadge(result.certificates[index], index)} · ${result.certificates[index].issues.map(code => escape(issueText(code))).join(' · ')}`;
   });
   $('#panel-chain').innerHTML = `<header class="panel-heading"><div><h2>${text('chain')}</h2><p class="panel-description">${text('chainInstructions')}</p></div></header><div class="trust-strip ${connection.authorized ? 'trusted' : 'untrusted'}"><span aria-hidden="true">${connection.authorized ? '✓' : '!'}</span><div><strong>${text('chainStatus')}</strong><span>${connection.authorized ? text('chainTrusted') : escape(trustReason())}</span>${connection.authorizationError ? `<code>${escape(connection.authorizationError)}</code>` : ''}</div></div>${result.diagnostics?.authorization?.code === 'CHAIN_TRUST' ? `<p class="certificate-neutral-note">${text('unassignedTrust')}</p>` : ''}<div class="chain-workspace"><ol class="chain-list">${result.certificates.map((item, index) => `<li><button type="button" data-certificate="${index}" aria-pressed="${index === selectedCertificate}" class="${index === selectedCertificate ? 'active' : ''}${item.issues?.length ? ' has-issues' : ''}"><span class="chain-number" aria-hidden="true">${index + 1}</span><span class="chain-node"><strong>${escape(commonName(item.subject))}</strong><small>${escape(certificateRole(item, index))}</small>${item.issues?.length ? `<span class="certificate-issue-label">! ${item.issues.map(code => escape(issueText(code))).join(' · ')}</span>` : ''}</span></button></li>`).join('')}</ol><aside id="chain-preview" class="chain-preview" aria-label="${text('selectedCertificate')}" aria-live="polite"></aside></div><p class="notice">${text('chainNotice')}</p>`;
+  if (result.serverChain) {
+    const captured = result.serverChain.status === 'captured';
+    $('#panel-chain').insertAdjacentHTML('beforeend', `<details class="server-chain"><summary>${text('serverChainTitle')}</summary><p class="notice">${text(captured ? 'serverChainNote' : 'serverChainUnavailable')}</p>${captured ? `${result.serverChain.leafMatches === false ? `<p class="notice">${text('serverChainDifferentLeaf')}</p>` : ''}<ol>${result.serverChain.certificates.map(cert => `<li><strong>${escape(commonName(cert.subject))}</strong><br><code>${escape(cert.fingerprint256)}</code></li>`).join('')}</ol><button type="button" id="export-server-chain">${text('exportServerChain')}</button>` : ''}</details>`);
+    $('#export-server-chain')?.addEventListener('click', () => downloadPem(result.serverChain.certificates.map(cert => cert.pem).join(''), `${result.domain}-server-chain.pem`));
+  }
+  if (connection.authorized && result.validatedChain?.length) {
+    $('#panel-chain').insertAdjacentHTML('beforeend', `<details class="server-chain validated-chain"><summary>${text('validatedChainTitle')}</summary><p class="notice">${text('validatedChainNote')}</p><ol>${result.validatedChain.map(cert => `<li><strong>${escape(commonName(cert.subject))}</strong><br><code>${escape(cert.fingerprint256)}</code></li>`).join('')}</ol></details>`);
+  }
   $('#panel-chain').querySelectorAll('[data-certificate]').forEach(button => button.addEventListener('click', () => {
     selectCertificate(Number(button.dataset.certificate));
   }));
@@ -323,10 +331,10 @@ function exportCertificate() {
   if (!result?.certificates[selectedCertificate]) return;
   downloadPem(result.certificates[selectedCertificate].pem, `${result.domain}-${selectedCertificate + 1}.pem`);
 }
-function exportTlsChain() {
+function exportServerChain() {
   if (!result) return;
-  const pem = tlsChainPem(result.certificates);
-  if (pem) downloadPem(pem, `${result.domain}-tls-chain.pem`);
+  const pem = serverChainPem(result.certificates);
+  if (pem) downloadPem(pem, `${result.domain}-server-chain.pem`);
 }
 function downloadPem(pem, filename) {
   const url = URL.createObjectURL(new Blob([pem], { type: 'application/x-pem-file' }));

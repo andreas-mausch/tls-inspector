@@ -12,10 +12,10 @@ test('appends a signature-verified local root with explicit provenance', () => {
   const leaf = cert('leaf', 'root'); const root = cert('root', 'root');
   const result = completeChain([leaf], [root, root]);
   assert.deepEqual(result.certificates, [leaf, root]);
-  assert.deepEqual(result.sources, ['tls', 'local']);
+  assert.deepEqual(result.sources, ['server', 'local']);
   assert.deepEqual(result.inTrustStore, [false, true]);
   assert.deepEqual(completeChain([leaf, root], []).inTrustStore, [false, false]);
-  assert.deepEqual(completeChain([leaf, root], [root]).sources, ['tls', 'tls']);
+  assert.deepEqual(completeChain([leaf, root], [root]).sources, ['server', 'server']);
 });
 test('does not guess issuers from names, ambiguous alternatives or cycles', () => {
   const leaf = cert('leaf', 'root');

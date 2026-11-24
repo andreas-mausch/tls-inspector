@@ -12,7 +12,7 @@ const certificate = (name, ca = false) => ({
   fingerprint: 'AB:'.repeat(19) + 'AB', fingerprint256: 'CD:'.repeat(31) + 'CD', fingerprint512: 'EF:'.repeat(63) + 'EF',
   subjectAltName: 'DNS:example.com, DNS:*.example.com, DNS:very-long-subdomain-for-mobile-layout-regression.example.com',
   keyUsage: ['1.3.6.1.5.5.7.3.1'], ca, publicKey: { type: 'rsa', details: { modulusLength: 4096, publicExponent: '65537' } },
-   issues: [], selfSigned: false, source: ca && name === 'Example Root CA' ? 'local' : 'tls', inTrustStore: ca && name === 'Example Root CA',
+   issues: [], selfSigned: false, source: ca && name === 'Example Root CA' ? 'local' : 'server', inTrustStore: ca && name === 'Example Root CA',
   signatureAlgorithm: 'sha256WithRSAEncryption', validation: { type: ca ? 'NA' : 'DV', policies: ['2.23.140.1.2.1'], evidence: ca ? null : '2.23.140.1.2.1' },
   pem: `-----BEGIN CERTIFICATE-----\n${name}\n-----END CERTIFICATE-----\n`, text: 'Certificate:\n' + 'Long technical raw output '.repeat(60)
 });
@@ -23,6 +23,8 @@ const fixture = {
   validity: { validNow: true, daysRemaining: 400 }, limitations: ['limitRevocation', 'limitHandshake', 'limitTrust', 'limitNetwork']
 };
 const server = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: '0', HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+fixture.serverChain = { status: 'captured', leafMatches: true, certificates: fixture.certificates.slice(0, 2) };
+fixture.validatedChain = fixture.certificates;
 let browser;
 try {
   const [chunk] = await once(server.stdout, 'data');
@@ -95,6 +97,15 @@ try {
     assert.deepEqual(positiveColors, checkColors, 'Use the same green palette for positive checks and exchange badges');
     assert.match(await page.locator('#panel-connection').innerText(), /Schlüsselaushandlung|Key exchange/);
     await page.locator('#tab-chain').click();
+    await page.locator('.server-chain:not(.validated-chain) summary').click();
+    await page.locator('.validated-chain summary').click();
+    assert.match(await page.locator('.validated-chain').innerText(), /OpenSSL/);
+    await noOverflow('server chain');
+    const serverDownloadPromise = page.waitForEvent('download');
+    await page.locator('#export-server-chain').click();
+    const serverDownload = await serverDownloadPromise;
+    assert.equal(serverDownload.suggestedFilename(), 'example.com-server-chain.pem');
+    assert.equal(await readFile(await serverDownload.path(), 'utf8'), fixture.serverChain.certificates.map(cert => cert.pem).join(''));
     assert.equal(await page.locator('.root-trust-badge[data-present="true"]').count(), 0, 'Local trust anchors do not repeat membership as a badge');
     assert.equal(await page.locator('.chain-source-divider').count(), 1);
     await page.locator('[data-certificate="2"]').click();
@@ -136,7 +147,7 @@ try {
     const chainDownloadPromise = page.waitForEvent('download');
     await page.locator('[data-action="export-chain"]').click();
     const chainDownload = await chainDownloadPromise;
-    assert.equal(chainDownload.suggestedFilename(), 'example.com-tls-chain.pem');
+    assert.equal(chainDownload.suggestedFilename(), 'example.com-server-chain.pem');
     const chainPem = await readFile(await chainDownload.path(), 'utf8');
     assert.equal(chainPem, fixture.certificates.slice(0, 2).map(cert => cert.pem).join(''));
     assert.doesNotMatch(chainPem, /Example Root CA/);
@@ -175,7 +186,7 @@ try {
     await page.locator('#reset').click();
     response = {
       ...fixture,
-      certificates: [fixture.certificates[0], fixture.certificates[1], { ...fixture.certificates[2], selfSigned: true, source: 'tls', inTrustStore: false, chainLink: 'issuer', issues: ['UNTRUSTED_ROOT'] }],
+      certificates: [fixture.certificates[0], fixture.certificates[1], { ...fixture.certificates[2], selfSigned: true, source: 'server', inTrustStore: false, chainLink: 'issuer', issues: ['UNTRUSTED_ROOT'] }],
       connection: { ...fixture.connection, authorized: false, authorizationError: 'SELF_SIGNED_CERT_IN_CHAIN' },
       diagnostics: { authorization: { code: 'UNTRUSTED_ROOT', certificateIndexes: [2], technicalCode: 'SELF_SIGNED_CERT_IN_CHAIN' } }
     };

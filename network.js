@@ -1,13 +1,11 @@
 import { resolve4, resolve6 } from 'node:dns/promises';
-import tls from 'node:tls';
-import { isIP } from 'node:net';
+import { isIP, connect } from 'node:net';
+import { native, readBio, stackCertificates, verifyPeer, negotiated, opensslErrors, trustStore } from './openssl.js';
 import { InspectionError, isPublicAddress } from './lib.js';
 
 export function tlsConnectionError(error) {
   if (error instanceof InspectionError) return error;
   const codes = [error?.code, ...(error?.errors || []).map(item => item.code)];
-  if (codes.includes('ERR_SSL_DH_KEY_TOO_SMALL')) return new InspectionError('TLS_DH_TOO_SMALL');
-  if (codes.some(code => ['ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION', 'ERR_SSL_UNSUPPORTED_PROTOCOL', 'ERR_SSL_VERSION_TOO_LOW'].includes(code))) return new InspectionError('TLS_VERSION_UNSUPPORTED');
   if (codes.includes('ECONNRESET')) return new InspectionError('TLS_CONNECTION_RESET');
   if (codes.some(code => ['ENETUNREACH', 'EHOSTUNREACH', 'EADDRNOTAVAIL'].includes(code))) return new InspectionError('TLS_UNREACHABLE');
   if (codes.includes('ECONNREFUSED')) return new InspectionError('TLS_CONNECTION_REFUSED');
@@ -38,51 +36,92 @@ export async function resolvePublicAddresses(domain, { lookup4 = resolve4, looku
   return addresses.map(address => ({ address, family: isIP(address) }));
 }
 
-export function connectTls(domain, addresses, { port = 443, timeoutMs = 8000 } = {}) {
+export function connectTls(domain, addresses, { port = 443, timeoutMs = 8000, store } = {}) {
   return new Promise((resolve, reject) => {
-    // Node's Happy Eyeballs implementation alternates the pinned families.
-    // It falls back after 250 ms without performing another DNS lookup.
-    const socket = tls.connect({
-      host: domain, port, servername: domain, rejectUnauthorized: false,
-      minVersion: 'TLSv1.2', ALPNProtocols: ['h2', 'http/1.1'],
+    // TCP only. TLS records pass through OpenSSL memory BIOs, not node:tls.
+    const socket = connect({
+      host: domain, port,
       autoSelectFamily: true, autoSelectFamilyAttemptTimeout: 250,
       lookup: (_hostname, options, callback) => {
         if (options.all) callback(null, addresses.map(item => ({ ...item })));
         else callback(null, addresses[0].address, addresses[0].family);
       }
     });
-    const timer = setTimeout(() => socket.destroy(new InspectionError('TLS_TIMEOUT')), timeoutMs);
+    let ctx, session, incoming, outgoing, settled = false, biosOwned = false;
+    let received = 0;
+    const timer = setTimeout(() => fail(new InspectionError('TLS_TIMEOUT')), timeoutMs);
     let endpoint = { address: null, family: null, port };
-    socket.once('connect', () => {
-      endpoint = { address: socket.remoteAddress, family: socket.remoteFamily, port: socket.remotePort };
-    });
-    socket.once('error', error => {
-      clearTimeout(timer);
+    function cleanup() {
+      clearTimeout(timer); socket.destroy();
+      if (session) native.SSL_free(session);
+      if (!biosOwned) { if (incoming) native.BIO_free(incoming); if (outgoing) native.BIO_free(outgoing); }
+      if (ctx) native.SSL_CTX_free(ctx);
+      session = ctx = incoming = outgoing = null;
+    }
+    function fail(error) {
+      if (settled) return;
+      settled = true;
       const failure = tlsConnectionError(error);
       failure.connection = { ...endpoint, protocol: null, cipher: null, alpn: null, ephemeralKey: null,
         handshakeComplete: false, errorCode: failure.code,
         technicalError: typeof error.code === 'string' ? error.code : null };
-      reject(failure);
-    });
-    socket.once('secureConnect', () => {
+      failure.connection.opensslErrors = error.opensslErrors || [];
+      cleanup(); reject(failure);
+    }
+    function step() {
       try {
-        const peer = socket.getPeerCertificate(true);
-        const hostnameError = tls.checkServerIdentity(domain, peer);
-        const chain = [];
-        const seen = new Set();
-        let current = peer;
-        while (current?.raw && !seen.has(current.fingerprint256) && chain.length < 12) {
-          seen.add(current.fingerprint256); chain.push(current.raw); current = current.issuerCertificate;
+        native.ERR_clear_error();
+        const ret = native.SSL_do_handshake(session);
+        const sslError = ret === 1 ? 0 : native.SSL_get_error(session, ret);
+        const errors = opensslErrors();
+        const pending = readBio(outgoing);
+        if (pending.length) socket.write(pending);
+        if (socket.writableLength > 512 * 1024) throw new InspectionError('TLS_HANDSHAKE_FAILED');
+        if (ret !== 1) {
+          if (sslError === 2 || sslError === 3) return; // SSL_ERROR_WANT_READ / WRITE
+          const reasons = errors.map(error => error.reason);
+          // Numeric constants from OpenSSL sslerr.h; never interpret prose.
+          const failure = new InspectionError(reasons.includes(394) ? 'TLS_DH_TOO_SMALL'
+            : reasons.some(reason => [258, 396, 1070].includes(reason)) ? 'TLS_VERSION_UNSUPPORTED' : 'TLS_HANDSHAKE_FAILED');
+          failure.opensslErrors = errors;
+          throw failure;
         }
-        resolve({ chain, connection: {
-          address: socket.remoteAddress, family: socket.remoteFamily, port,
-          protocol: socket.getProtocol(), cipher: socket.getCipher(), alpn: socket.alpnProtocol || null,
-          ephemeralKey: socket.getEphemeralKeyInfo(), authorized: socket.authorized,
-          authorizationError: socket.authorizationError ? String(socket.authorizationError) : null,
-          hostnameMatches: !hostnameError, hostnameError: hostnameError?.message || null
-        } });
-      } catch (error) { reject(error); }
-      finally { clearTimeout(timer); socket.destroy(); }
+        const pem = stackCertificates(native.SSL_get_peer_cert_chain(session));
+        const verification = verifyPeer(session, domain, store);
+        const { validatedChain, ...checks } = verification;
+        const result = { chain: pem, validatedChain,
+          connection: { ...endpoint, ...negotiated(session), ...checks, handshakeComplete: true },
+          serverChain: { status: 'captured', probe: 'same-openssl-handshake', ...endpoint, leafMatches: true, certificates: pem } };
+        settled = true; cleanup(); resolve(result);
+      } catch (error) { fail(error); }
+    }
+    socket.once('connect', () => {
+      endpoint = { address: socket.remoteAddress, family: socket.remoteFamily, port: socket.remotePort };
+      try {
+        trustStore();
+        ctx = native.SSL_CTX_new(native.TLS_client_method());
+        if (!ctx || native.SSL_CTX_ctrl(ctx, 123, 0x0303, null) !== 1) throw new Error('OPENSSL_CONTEXT');
+        session = native.SSL_new(ctx);
+        incoming = native.BIO_new(native.BIO_s_mem()); outgoing = native.BIO_new(native.BIO_s_mem());
+        if (!session || !incoming || !outgoing) throw new Error('OPENSSL_ALLOCATION');
+        native.SSL_set_bio(session, incoming, outgoing);
+        biosOwned = true;
+        native.SSL_set_connect_state(session);
+        const sni = Buffer.from(`${domain}\0`);
+        if (native.SSL_ctrl(session, 55, 0, sni) !== 1) throw new Error('OPENSSL_SNI');
+        const alpn = Buffer.from([2, 104, 50, 8, 104, 116, 116, 112, 47, 49, 46, 49]);
+        if (native.SSL_set_alpn_protos(session, alpn, alpn.length) !== 0) throw new Error('OPENSSL_ALPN');
+        step();
+      } catch (error) { fail(error); }
+    });
+    socket.once('error', fail);
+    socket.once('end', () => fail(new InspectionError('TLS_CONNECTION_RESET')));
+    socket.on('data', chunk => {
+      if (settled) return;
+      received += chunk.length;
+      if (received > 512 * 1024) return fail(new InspectionError('TLS_HANDSHAKE_FAILED'));
+      if (native.BIO_write(incoming, chunk, chunk.length) !== chunk.length) return fail(new InspectionError('TLS_HANDSHAKE_FAILED'));
+      step();
     });
   });
 }

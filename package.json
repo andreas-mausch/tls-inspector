@@ -3,7 +3,21 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node server.js", "test": "node --test", "test:browser": "node scripts/browser-check.mjs" },
-  "engines": { "node": ">=22" },
-  "devDependencies": { "playwright": "^1.65.1" }
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "test:browser": "node scripts/browser-check.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  },
+  "dependencies": {
+    "koffi": "^3.3.8"
+  },
+  "allowScripts": {
+    "koffi@3.3.8": true
+  }
 }

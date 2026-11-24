@@ -65,8 +65,8 @@ export function isPublicAddress(address) {
   return isPublicIPv4(address) || isPublicIPv6(address);
 }
 
-export function classifyPolicies(text) {
-  const policies = [...new Set([...text.matchAll(/Policy:\s*(\d+(?:\.\d+)+)/g)].map(match => match[1]))];
+export function classifyPolicies(oids) {
+  const policies = [...new Set(oids)];
   const type = policies.includes('2.23.140.1.1') ? 'EV' : policies.includes('2.23.140.1.2.2') ? 'OV' : policies.includes('2.23.140.1.2.1') ? 'DV' : 'UNKNOWN';
   return { type, policies, evidence: type === 'UNKNOWN' ? null : { DV: '2.23.140.1.2.1', OV: '2.23.140.1.2.2', EV: '2.23.140.1.1' }[type] };
 }

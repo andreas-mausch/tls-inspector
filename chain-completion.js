@@ -1,18 +1,11 @@
-import tls from 'node:tls';
-import { X509Certificate } from 'node:crypto';
-
-let defaultRoots;
-function trustedCertificates() {
-  return defaultRoots ||= (tls.getCACertificates ? tls.getCACertificates('default') : tls.rootCertificates)
-    .map(pem => new X509Certificate(pem));
-}
+import { trustStore } from './openssl.js';
 
 // A display path with explicit same-key root transitions, not the validation path.
-// Never fetch issuer URLs or infer server provenance from Node's peer chain.
-export function completeChain(chain, roots = trustedCertificates()) {
+// Never fetch issuer URLs. Original entries are the exact OpenSSL peer list.
+export function completeChain(chain, roots = trustStore().certificates) {
   roots = [...new Map(roots.map(cert => [cert.fingerprint256, cert])).values()];
   const certificates = [...chain];
-  const sources = chain.map(() => 'tls');
+  const sources = chain.map(() => 'server');
   const links = chain.map(() => 'issuer');
   const seen = new Set(chain.map(cert => cert.fingerprint256));
   while (certificates.length && certificates.length < 12) {
