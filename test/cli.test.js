@@ -46,3 +46,23 @@ test('terminal report preserves provenance and successful-path semantics in both
   }
   assert.equal(terminalText('evil\x1b[2J\r\nname'), 'evil [2J  name');
 });
+
+test('CLI puts red failure reasons on line two and always shows CN and SAN', () => {
+  const result = {
+    domain: 'wrong.host.badssl.com',
+    connection: { authorized: true, hostnameMatches: false, protocol: 'TLSv1.2' },
+    validity: { validNow: false },
+    certificates: [{ subject: 'CN=*.badssl.com', subjectAltName: 'DNS:*.badssl.com, DNS:badssl.com',
+      validFrom: '2020-01-01', validTo: '2021-01-01', issues: ['HOSTNAME_MISMATCH', 'EXPIRED'] }]
+  };
+  const report = formatReport(result, { color: true });
+  const lines = report.split('\n');
+  assert.match(lines[0], /^TLS INSPECTOR/);
+  assert.match(lines[1], /\x1b\[31;1m.*HOSTNAME_MISMATCH/);
+  assert.match(report, /CN: \*\.badssl.com/);
+  assert.match(report, /SAN: DNS:\*\.badssl.com, DNS:badssl.com/);
+  assert.match(report, /\x1b\[31;1m  Befunde: HOSTNAME_MISMATCH, EXPIRED/);
+  assert.match(report, /\x1b\[31;1m  Gültig bis:/);
+  assert.ok(report.indexOf('Verbindung') > report.indexOf('Zertifikatskette'));
+  assert.ok(!formatReport(result).includes('\x1b'));
+});
