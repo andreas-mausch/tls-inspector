@@ -1,4 +1,5 @@
 export default {
+  exportChain: 'Export chain provided by the TLS stack…',
   localTrustStore: 'Local trust store', trustStorePresent: 'Present', trustStoreAbsent: 'Not present',
   trustStorePresentBadge: 'In the local trust store', trustStoreAbsentBadge: 'Not in the local trust store',
   trustStoreMembershipNote: 'Matches the exact certificate by SHA-256 fingerprint. The root role alone does not imply trust; chain trust is checked separately by the TLS stack.',
@@ -71,7 +72,7 @@ export default {
   general: 'General', details: 'Details', chain: 'Certificate Chain', connection: 'Connection',
   emptyHeading: 'Who was this certificate issued to?', emptyText: 'Enter a domain to examine its server certificate and certification chain.',
   dvBadge: 'DV · Domain', ovBadge: 'OV · Organization', evBadge: 'EV · Extended', emptyNote: 'Live connection data. No simulated results.',
-  detailsHint: 'Select a field to display its complete value.', field: 'Field', value: 'Value', fieldValue: 'Field value:', export: 'Export to file…',
+  detailsHint: 'Select a field to display its complete value.', field: 'Field', value: 'Value', fieldValue: 'Field value:', export: 'Export selected certificate…',
   ready: 'Ready', reset: 'Reset', footer: 'A classic view for modern connections.',
   version: 'Version / extensions', fullViewHint: 'See the complete OpenSSL view', serial: 'Serial number', signature: 'Signature algorithm', issuer: 'Issuer',
   validFrom: 'Valid from', validTo: 'Valid until', subject: 'Subject', san: 'Subject Alternative Names (SAN)', publicKey: 'Public key',

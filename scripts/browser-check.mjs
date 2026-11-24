@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 // Deterministic UI fixtures; live TLS and DNS behavior are tested separately.
@@ -131,6 +131,15 @@ try {
     assert.equal(checks, 1, 'Language changes must not recheck TLS');
     const downloadPromise = page.waitForEvent('download'); await page.locator('#download').click();
     const download = await downloadPromise; assert.equal(download.suggestedFilename(), 'example.com-2.pem');
+    await page.locator('.menu').first().locator('summary').click();
+    await noOverflow('export menu');
+    const chainDownloadPromise = page.waitForEvent('download');
+    await page.locator('[data-action="export-chain"]').click();
+    const chainDownload = await chainDownloadPromise;
+    assert.equal(chainDownload.suggestedFilename(), 'example.com-tls-chain.pem');
+    const chainPem = await readFile(await chainDownload.path(), 'utf8');
+    assert.equal(chainPem, fixture.certificates.slice(0, 2).map(cert => cert.pem).join(''));
+    assert.doesNotMatch(chainPem, /Example Root CA/);
     await page.locator('.menu').nth(2).locator('summary').click();
     await page.locator('[data-action="scope"]').click(); assert.equal(await page.locator('#help-dialog').isVisible(), true);
     await page.keyboard.press('Escape'); assert.equal(await page.locator('#help-dialog').isVisible(), false);
@@ -210,6 +219,7 @@ try {
     assert.match(await page.locator('#panel-connection').innerText(), /Diffie-Hellman \(DH\)/);
     assert.equal(await page.locator('#panel-connection .exchange-status[data-status="warning"]').count(), 1);
     assert.equal(await page.locator('[data-action="export"]').isDisabled(), true);
+    assert.equal(await page.locator('[data-action="export-chain"]').isDisabled(), true);
     await noOverflow('failed handshake connection');
     await page.locator('#language').selectOption(locale);
     assert.match(await page.locator('#panel-connection').innerText(), /ERR_SSL_DH_KEY_TOO_SMALL/);

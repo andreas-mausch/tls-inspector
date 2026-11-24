@@ -60,6 +60,7 @@ async function inspect({ domain, port }) {
 const assets = { '/': ['index.html', 'text/html; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'] };
 assets['/favicon.svg'] = ['favicon.svg', 'image/svg+xml'];
 assets['/input.js'] = ['input.js', 'text/javascript; charset=utf-8'];
+assets['/export.js'] = ['export.js', 'text/javascript; charset=utf-8'];
 assets['/dates.js'] = ['dates.js', 'text/javascript; charset=utf-8'];
 assets['/key-exchange.js'] = ['key-exchange.js', 'text/javascript; charset=utf-8'];
 assets['/cipher.js'] = ['cipher.js', 'text/javascript; charset=utf-8'];

@@ -1,4 +1,5 @@
 export default {
+  exportChain: 'Vom TLS-Stack gelieferte Kette exportieren…',
   localTrustStore: 'Lokaler Truststore', trustStorePresent: 'Enthalten', trustStoreAbsent: 'Nicht enthalten',
   trustStorePresentBadge: 'Im lokalen Truststore', trustStoreAbsentBadge: 'Nicht im lokalen Truststore',
   trustStoreMembershipNote: 'Abgleich des konkreten Zertifikats per SHA-256-Fingerprint. Die Root-Rolle allein bedeutet kein Vertrauen; das Kettenvertrauen wird separat vom TLS-Stack geprüft.',
@@ -71,7 +72,7 @@ export default {
   general: 'Allgemein', details: 'Details', chain: 'Zertifikatskette', connection: 'Verbindung',
   emptyHeading: 'Für wen wurde dieses Zertifikat ausgestellt?', emptyText: 'Gib eine Domain ein, um das Serverzertifikat und seine Zertifizierungskette zu untersuchen.',
   dvBadge: 'DV · Domain', ovBadge: 'OV · Organisation', evBadge: 'EV · Erweitert', emptyNote: 'Echte Verbindungsdaten. Keine simulierten Ergebnisse.',
-  detailsHint: 'Wählen Sie ein Feld aus, um seinen vollständigen Wert anzuzeigen.', field: 'Feld', value: 'Wert', fieldValue: 'Feldwert:', export: 'In Datei exportieren…',
+  detailsHint: 'Wählen Sie ein Feld aus, um seinen vollständigen Wert anzuzeigen.', field: 'Feld', value: 'Wert', fieldValue: 'Feldwert:', export: 'Ausgewähltes Zertifikat exportieren…',
   ready: 'Bereit', reset: 'Zurücksetzen', footer: 'Eine klassische Ansicht für moderne Verbindungen.',
   version: 'Version / Erweiterungen', fullViewHint: 'Siehe vollständige OpenSSL-Ansicht', serial: 'Seriennummer', signature: 'Signaturalgorithmus', issuer: 'Aussteller',
   validFrom: 'Gültig ab', validTo: 'Gültig bis', subject: 'Antragsteller (Subject)', san: 'Alternative Namen (SAN)', publicKey: 'Öffentlicher Schlüssel',

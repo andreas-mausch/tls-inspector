@@ -3,6 +3,7 @@ import { domainFromPastedUrl } from './input.js';
 import { certificateDate } from './dates.js';
 import { keyExchangeProperties, keyExchangeDescription } from './key-exchange.js';
 import { cipherProperties } from './cipher.js';
+import { tlsChainPem } from './export.js';
 
 const $ = selector => document.querySelector(selector);
 $('#domain').addEventListener('paste', event => {
@@ -39,7 +40,7 @@ function properties(items) { return `<dl class="properties">${items.map(([key, v
 
 function renderState() {
   $('.window').classList.toggle('has-result', Boolean(result));
-  document.querySelectorAll('[data-requires-result]').forEach(button => { button.disabled = !result || button.dataset.action === 'export' && !result.certificates.length; });
+  document.querySelectorAll('[data-requires-result]').forEach(button => { button.disabled = !result || button.dataset.action === 'export' && !result.certificates.length || button.dataset.action === 'export-chain' && !result.certificates.some(cert => cert.source === 'tls'); });
   $('#check-button').disabled = Boolean(request);
   $('#check-button').textContent = t(request ? 'checking' : 'check');
   $('#message').hidden = !request && !errorCode;
@@ -101,6 +102,7 @@ document.querySelectorAll('[data-action]').forEach(button => {
     button.closest('.menu').querySelector('summary').focus();
     const action = button.dataset.action;
     if (action === 'export') exportCertificate();
+    else if (action === 'export-chain') exportTlsChain();
     else if (action === 'reset') resetInspection();
     else if (['general', 'chain', 'connection'].includes(action)) switchTab(action, true);
     else {
@@ -319,8 +321,16 @@ $('#check-form').addEventListener('submit', async event => {
 });
 function exportCertificate() {
   if (!result?.certificates[selectedCertificate]) return;
-  const url = URL.createObjectURL(new Blob([result.certificates[selectedCertificate].pem], { type: 'application/x-pem-file' }));
-  const link = document.createElement('a'); link.href = url; link.download = `${result.domain}-${selectedCertificate + 1}.pem`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadPem(result.certificates[selectedCertificate].pem, `${result.domain}-${selectedCertificate + 1}.pem`);
+}
+function exportTlsChain() {
+  if (!result) return;
+  const pem = tlsChainPem(result.certificates);
+  if (pem) downloadPem(pem, `${result.domain}-tls-chain.pem`);
+}
+function downloadPem(pem, filename) {
+  const url = URL.createObjectURL(new Blob([pem], { type: 'application/x-pem-file' }));
+  const link = document.createElement('a'); link.href = url; link.download = filename; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function resetInspection() {
   durationMs = null;
