@@ -37,6 +37,7 @@ try {
     let response = width === 320 ? { ...fixture, connection: { ...fixture.connection, address: '2606:4700:4700::1111', family: 'IPv6' } } : fixture;
     await page.route('**/api/check?*', route => { checks++; return route.fulfill({ status: response.error ? 400 : 200, json: response }); });
     await page.goto(base);
+    await page.waitForFunction(() => document.activeElement?.id === 'domain');
     const scaling = await page.evaluate(() => ({
       zoom: getComputedStyle(document.querySelector('.window')).zoom,
       rootSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
