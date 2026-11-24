@@ -37,7 +37,7 @@ function validationPresentation(type) {
   const label = validationType({ validation: { type: supported } });
   return `<div class="validation-inline"><span class="validation-badge" data-validation="${supported}">${escape(label)}</span><p>${text(`validation${supported}`)}</p></div>`;
 }
-function properties(items) { return `<dl class="properties">${items.map(([key, value]) => `<div class="property"><dt>${text(key)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`; }
+function properties(items) { return `<dl class="properties">${items.map(([key, value]) => `<div class="property"><dt>${text(key)}</dt><dd>${escape(key === 'validTo' ? value.replace(/ \(/, '\n(') : value)}</dd></div>`).join('')}</dl>`; }
 
 function renderState() {
   $('.window').classList.toggle('has-result', Boolean(result));
@@ -249,12 +249,12 @@ function render() {
     ['trust', connection.authorized, trustReason()],
     ['temporal', result.validity.validNow, t('expired')]
   ];
-  $('#panel-general').innerHTML = `<div class="summary-heading ${good ? '' : 'warning'}"><span class="seal" aria-hidden="true">${good ? '✓' : '!'}</span><div><h2>${text(good ? 'validHeading' : 'invalidHeading')}</h2></div></div>
+   $('#panel-general').innerHTML = `<div class="summary-heading ${good ? '' : 'warning'}"><span class="seal" aria-hidden="true">${good ? '✹' : '!'}</span><div><h2>${text(good ? 'validHeading' : 'invalidHeading')}</h2></div></div>
     <div class="overview-grid">
       <article class="info-card"><h3>${text('issuedTo')}</h3><p class="card-value">${escape(commonName(cert.subject))}</p><p class="card-meta">${escape(cert.subject.match(/(?:^|\n)O=(.*)/)?.[1] || result.domain)}</p></article>
       <article class="info-card"><h3>${text('issuedBy')}</h3><p class="card-value">${escape(commonName(cert.issuer))}</p><p class="card-meta">${escape(cert.issuer.match(/(?:^|\n)O=(.*)/)?.[1] || '–')}</p></article>
       <article class="info-card validity-card"><h3>${text('temporal')}</h3><p class="card-value ${result.validity.daysRemaining <= 14 ? 'expiring' : ''}">${escape(lifetime)}</p><dl class="date-range"><div><dt>${text('validFrom')}</dt><dd>${escape(date(cert.validFrom))}</dd></div><div><dt>${text('validTo')}</dt><dd>${escape(date(cert.validTo))}</dd></div></dl></article>
-      <article class="info-card"><h3>${text('validation')}</h3>${validationPresentation(cert.validation.type)}<p class="card-meta">${cert.validation.evidence ? text('evidence', { oid: cert.validation.evidence }) : text('noEvidence')}</p></article>
+      <article class="info-card validation-card"><h3>${text('validation')}</h3>${validationPresentation(cert.validation.type)}<p class="card-meta">${cert.validation.evidence ? text('evidence', { oid: cert.validation.evidence }) : text('noEvidence')}</p></article>
     </div><ul class="check-grid">${checks.map(([key, passed, reason]) => `<li class="check-card ${passed ? 'passed' : 'failed'}"><span class="check-symbol" aria-hidden="true">${passed ? '✓' : '!'}</span><div><strong>${text(key)}</strong><span>${passed ? text(key === 'trust' ? 'chainTrusted' : key === 'temporal' ? 'valid' : 'yes') : escape(reason)}</span></div></li>`).join('')}</ul>${affectedCertificateSummary()}<p class="notice">${text('notice')}</p>`;
   $('#panel-general .summary-heading > div').insertAdjacentHTML('beforeend', `<p class="revocation-hint">${text('revocationUncheckedHint')}</p>`);
   $('#panel-general').querySelectorAll('[data-open-problem]').forEach(button => button.addEventListener('click', () => {
