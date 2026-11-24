@@ -22,6 +22,7 @@ Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browse
 - Zertifikatskette, Subject, Issuer, SANs, Seriennummer, Signatur- und Schlüsselalgorithmus
 - SHA-256/-512/-1-Fingerabdrücke, Key Usage, vollständige OpenSSL-Erweiterungen und PEM-Export
 - DV/OV/EV anhand der standardisierten CA/Browser-Forum-Policy-OIDs; sonst ausdrücklich „Unbekannt“ (auch für nicht zugeordnete herstellerspezifische EV-Policies)
+- Einheitliche Validierungs-Badges in Ergebnis, Richtliniendetails und Hilfe: DV blau, OV petrol, EV dunkelorange; unbekannt/nicht anwendbar neutral grau. Die Textlabels bleiben immer sichtbar; Farben kennzeichnen den Typ, keine Sicherheitsbewertung.
 - TLS-Version, Cipher, ALPN, temporärer Schlüssel und Zieladresse
 - Tastaturbedienbare Tabs, responsive Darstellung, Lade- und Fehlerzustände
 - Kompakte Desktop-Übersicht mit Identitäts-, Laufzeit- und Validierungskarten sowie separaten Prüfstatus-Anzeigen. Details sind nach Identität, Kryptografie, Richtlinien, Fingerabdrücken und Originalzertifikat gegliedert und gezielt aufklappbar. Alle technischen Originalwerte bleiben erhalten.

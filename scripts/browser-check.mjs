@@ -55,6 +55,11 @@ try {
     assert.equal(checks, 0, 'Pasting must not send a request');
     await page.locator('#check-button').click();
     await page.locator('.summary-heading').waitFor();
+    const resultBadge = await page.locator('#panel-general [data-validation="DV"]').evaluate(element => ({
+      color: getComputedStyle(element).backgroundColor,
+      fontSize: getComputedStyle(element).fontSize,
+      padding: getComputedStyle(element).padding
+    }));
     assert.equal(await page.locator('#domain').inputValue(), 'example.com');
     const noOverflow = async label => {
       const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
@@ -86,6 +91,19 @@ try {
     await page.locator('.menu').nth(2).locator('summary').click();
     await page.locator('[data-action="scope"]').click(); assert.equal(await page.locator('#help-dialog').isVisible(), true);
     await page.keyboard.press('Escape'); assert.equal(await page.locator('#help-dialog').isVisible(), false);
+    await page.locator('.menu').nth(2).locator('summary').click();
+    await page.locator('[data-action="validation"]').click();
+    const helpBadges = await page.locator('#help-dialog .validation-badge').evaluateAll(elements => elements.map(element => ({
+      type: element.dataset.validation,
+      color: getComputedStyle(element).backgroundColor,
+      fontSize: getComputedStyle(element).fontSize,
+      padding: getComputedStyle(element).padding
+    })));
+    assert.deepEqual(helpBadges.map(badge => badge.type), ['DV', 'OV', 'EV']);
+    assert.equal(new Set(helpBadges.map(badge => badge.color)).size, 3, 'Distinct validation colors');
+    const { type, ...helpBadge } = helpBadges[0];
+    assert.deepEqual(helpBadge, resultBadge, 'Use identical badge styling in help and results');
+    await page.keyboard.press('Escape');
     await page.locator('#reset').click(); assert.equal(await page.locator('#empty').isVisible(), true);
     await page.locator('#tab-general').focus(); await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('#tab-details').getAttribute('aria-selected'), 'true', 'Keyboard tab navigation');

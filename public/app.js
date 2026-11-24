@@ -26,6 +26,11 @@ const text = (key, params) => escape(t(key, params));
 const date = value => new Intl.DateTimeFormat(locales[locale].format, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 const commonName = subject => subject.match(/(?:^|\n)CN=(.*)/)?.[1] || subject;
 const validationType = cert => ['DV', 'OV', 'EV'].includes(cert.validation.type) ? cert.validation.type : t(cert.validation.type === 'NA' ? 'notApplicable' : 'unknown');
+function validationPresentation(type) {
+  const supported = ['DV', 'OV', 'EV', 'UNKNOWN', 'NA'].includes(type) ? type : 'UNKNOWN';
+  const label = validationType({ validation: { type: supported } });
+  return `<div class="validation-inline"><span class="validation-badge" data-validation="${supported}">${escape(label)}</span><p>${text(`validation${supported}`)}</p></div>`;
+}
 function properties(items) { return `<dl class="properties">${items.map(([key, value]) => `<div class="property"><dt>${text(key)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`; }
 
 function renderState() {
@@ -82,7 +87,7 @@ function renderHelp() {
   $('#help-title').textContent = t(helpTopic === 'scope' ? 'helpScope' : 'helpValidation');
   $('#help-content').innerHTML = helpTopic === 'scope'
     ? `<p>${text('scopeDescription')}</p><h2>${text('limits')}</h2><ul class="limitations">${['limitRevocation', 'limitHandshake', 'limitTrust', 'limitNetwork'].map(key => `<li>${text(key)}</li>`).join('')}</ul><p>${text('notice')}</p>`
-    : `<dl>${['DV', 'OV', 'EV'].map(type => `<dt>${type}</dt><dd>${text(`validation${type}`)}</dd>`).join('')}</dl><p>${text('validationHelpNote')}</p>`;
+    : `<div class="validation-examples">${['DV', 'OV', 'EV'].map(type => validationPresentation(type)).join('')}</div><p>${text('validationHelpNote')}</p>`;
 }
 $('#help-dialog').addEventListener('close', () => { helpTopic = null; });
 document.querySelectorAll('[data-action]').forEach(button => {
@@ -168,7 +173,7 @@ function renderDetails() {
     <div class="detail-groups">
       ${detailSection('identity', 'identityGroup', 'identityHint', identityContent(cert))}
       ${detailSection('crypto', 'cryptoGroup', 'cryptoHint', dataRows([['serial', cert.serialNumber, true], ['signature', cert.signatureAlgorithm || t('unknown'), true], ['publicKey', JSON.stringify(cert.publicKey, null, 2), true], ['validFrom', date(cert.validFrom)], ['validTo', date(cert.validTo)], ['ca', t(cert.ca ? 'yes' : 'no')]]))}
-      ${detailSection('policies', 'policyGroup', 'policyHint', dataRows([['validation', validationType(cert)], ['keyUsage', cert.keyUsage.join('\n') || t('none'), true], ['policies', cert.validation.policies.join('\n') || t('noPolicies'), true]]))}
+      ${detailSection('policies', 'policyGroup', 'policyHint', `<div class="policy-validation">${validationPresentation(cert.validation.type)}</div>${dataRows([['keyUsage', cert.keyUsage.join('\n') || t('none'), true], ['policies', cert.validation.policies.join('\n') || t('noPolicies'), true]])}`)}
       ${detailSection('fingerprints', 'fingerprintGroup', 'fingerprintHint', dataRows([['sha256', cert.fingerprint256, true], ['sha512', cert.fingerprint512, true], ['sha1', cert.fingerprint, true]]))}
       ${detailSection('raw', 'rawGroup', 'rawHint', `<label for="certificate-pem" class="raw-label">${text('pem')}</label><textarea id="certificate-pem" readonly rows="6" spellcheck="false">${escape(cert.pem)}</textarea><details class="raw-openssl"><summary>${text('fullView')}</summary><pre>${escape(cert.text)}</pre></details>`)}
     </div><div class="panel-actions"><button type="button" id="download">${text('export')}</button></div>`;
@@ -205,7 +210,7 @@ function render() {
       <article class="info-card"><h3>${text('issuedTo')}</h3><p class="card-value">${escape(commonName(cert.subject))}</p><p class="card-meta">${escape(cert.subject.match(/(?:^|\n)O=(.*)/)?.[1] || result.domain)}</p></article>
       <article class="info-card"><h3>${text('issuedBy')}</h3><p class="card-value">${escape(commonName(cert.issuer))}</p><p class="card-meta">${escape(cert.issuer.match(/(?:^|\n)O=(.*)/)?.[1] || '–')}</p></article>
       <article class="info-card validity-card"><h3>${text('temporal')}</h3><p class="card-value ${result.validity.daysRemaining <= 14 ? 'expiring' : ''}">${escape(lifetime)}</p><dl class="date-range"><div><dt>${text('validFrom')}</dt><dd>${escape(date(cert.validFrom))}</dd></div><div><dt>${text('validTo')}</dt><dd>${escape(date(cert.validTo))}</dd></div></dl></article>
-      <article class="info-card"><h3>${text('validation')}</h3><div class="validation-inline"><span class="validation-badge">${escape(validationType(cert))}</span><p>${text(`validation${cert.validation.type}`)}</p></div><p class="card-meta">${cert.validation.evidence ? text('evidence', { oid: cert.validation.evidence }) : text('noEvidence')}</p></article>
+      <article class="info-card"><h3>${text('validation')}</h3>${validationPresentation(cert.validation.type)}<p class="card-meta">${cert.validation.evidence ? text('evidence', { oid: cert.validation.evidence }) : text('noEvidence')}</p></article>
     </div><ul class="check-grid">${checks.map(([key, passed, reason]) => `<li class="check-card ${passed ? 'passed' : 'failed'}"><span class="check-symbol" aria-hidden="true">${passed ? '✓' : '!'}</span><div><strong>${text(key)}</strong><span>${passed ? text(key === 'trust' ? 'chainTrusted' : key === 'temporal' ? 'valid' : 'yes') : escape(reason)}</span></div></li>`).join('')}</ul><p class="notice">${text('notice')}</p>`;
   renderDetails();
   $('#panel-chain').innerHTML = `<header class="panel-heading"><div><h2>${text('chain')}</h2><p class="panel-description">${text('chainInstructions')}</p></div></header><div class="trust-strip ${connection.authorized ? 'trusted' : 'untrusted'}"><span aria-hidden="true">${connection.authorized ? '✓' : '!'}</span><div><strong>${text('chainStatus')}</strong><span>${connection.authorized ? text('chainTrusted') : escape(connection.authorizationError)}</span></div></div><div class="chain-workspace"><ol class="chain-list">${result.certificates.map((item, index) => `<li><button type="button" data-certificate="${index}" aria-pressed="${index === selectedCertificate}" class="${index === selectedCertificate ? 'active' : ''}"><span class="chain-number" aria-hidden="true">${index + 1}</span><span class="chain-node"><strong>${escape(commonName(item.subject))}</strong><small>${escape(certificateRole(item, index))}</small></span></button></li>`).join('')}</ol><aside id="chain-preview" class="chain-preview" aria-label="${text('selectedCertificate')}" aria-live="polite"></aside></div><p class="notice">${text('chainNotice')}</p>`;
