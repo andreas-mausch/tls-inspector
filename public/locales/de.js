@@ -1,4 +1,7 @@
 export default {
+  localTrustStore: 'Lokaler Truststore', trustStorePresent: 'Enthalten', trustStoreAbsent: 'Nicht enthalten',
+  trustStorePresentBadge: 'Im lokalen Truststore', trustStoreAbsentBadge: 'Nicht im lokalen Truststore',
+  trustStoreMembershipNote: 'Abgleich des konkreten Zertifikats per SHA-256-Fingerprint. Die Root-Rolle allein bedeutet kein Vertrauen; das Kettenvertrauen wird separat vom TLS-Stack geprüft.',
   inspectionDuration: 'Prüfdauer: {milliseconds} ms',
   localTrustAnchor: 'Lokaler Vertrauensanker',
   rootVariantTransition: 'Gleiche CA · gleicher Schlüssel',

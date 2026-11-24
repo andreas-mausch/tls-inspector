@@ -41,5 +41,6 @@ export function completeChain(chain, roots = trustedCertificates()) {
     const issuer = candidates[0];
     certificates.push(issuer); sources.push('local'); links.push('issuer'); seen.add(issuer.fingerprint256);
   }
-  return { certificates, sources, links };
+  const trustedFingerprints = new Set(roots.map(cert => cert.fingerprint256));
+  return { certificates, sources, links, inTrustStore: certificates.map(cert => trustedFingerprints.has(cert.fingerprint256)) };
 }

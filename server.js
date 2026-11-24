@@ -49,6 +49,7 @@ async function inspect({ domain, port }) {
   for (const cert of certificates) {
     cert.source = completed.sources[certificates.indexOf(cert)];
     cert.chainLink = completed.links[certificates.indexOf(cert)];
+    cert.inTrustStore = completed.inTrustStore[certificates.indexOf(cert)];
     cert.publicKey.details = JSON.parse(JSON.stringify(cert.publicKey.details || {}, (_, value) => typeof value === 'bigint' ? value.toString() : value));
     if (cert.ca) cert.validation = { ...cert.validation, type: 'NA', evidence: null };
   }

@@ -13,6 +13,8 @@ test('appends a signature-verified local root with explicit provenance', () => {
   const result = completeChain([leaf], [root, root]);
   assert.deepEqual(result.certificates, [leaf, root]);
   assert.deepEqual(result.sources, ['tls', 'local']);
+  assert.deepEqual(result.inTrustStore, [false, true]);
+  assert.deepEqual(completeChain([leaf, root], []).inTrustStore, [false, false]);
   assert.deepEqual(completeChain([leaf, root], [root]).sources, ['tls', 'tls']);
 });
 test('does not guess issuers from names, ambiguous alternatives or cycles', () => {
@@ -31,6 +33,7 @@ test('links a verified same-key local root variant without treating it as the cr
   assert.deepEqual(result.certificates, [leaf, cross, root]);
   assert.deepEqual(result.links, ['issuer', 'issuer', 'rootVariant']);
   assert.equal(result.sources[2], 'local');
+  assert.deepEqual(result.inTrustStore, [false, false, true]);
   const assessment = assessCertificates(result.certificates, { authorized: true, hostnameMatches: true }, Date.now(), result.links);
   assert.equal(assessment.certificates[1].issues.includes('INVALID_SIGNATURE'), false);
   assert.equal(assessment.certificates[2].selfSigned, true);

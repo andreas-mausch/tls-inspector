@@ -210,6 +210,9 @@ function renderDetails() {
       ${detailSection('raw', 'rawGroup', 'rawHint', `<label for="certificate-pem" class="raw-label">${text('pem')}</label><textarea id="certificate-pem" readonly rows="6" spellcheck="false">${escape(cert.pem)}</textarea><details class="raw-openssl"><summary>${text('fullView')}</summary><pre>${escape(cert.text)}</pre></details>`)}
     </div><div class="panel-actions"><button type="button" id="download">${text('export')}</button></div>`;
   if (cert.source) $('#chain-preview .panel-heading').insertAdjacentHTML('afterend', `<p class="certificate-source">${text(cert.source === 'local' && cert.selfSigned ? 'localTrustAnchor' : cert.source === 'local' ? 'chainSourceLocal' : 'chainSourceTLS')}</p>${cert.chainLink === 'rootVariant' ? `<p class="notice">${text('rootVariantNotice')}</p>` : ''}`);
+  if (cert.ca && cert.selfSigned && typeof cert.inTrustStore === 'boolean') {
+    $('#chain-preview .panel-heading').insertAdjacentHTML('afterend', `<div class="root-trust-details">${properties([['localTrustStore', t(cert.inTrustStore ? 'trustStorePresent' : 'trustStoreAbsent')]])}<p class="notice">${text('trustStoreMembershipNote')}</p></div>`);
+  }
   $('#download').addEventListener('click', exportCertificate);
   $('#chain-preview').querySelectorAll('[data-section]').forEach(section => section.addEventListener('toggle', () => {
     // Ignore delayed toggle events from elements replaced during rendering.
@@ -269,6 +272,9 @@ function render() {
     const index = Number(button.dataset.certificate);
     button.querySelector('.chain-node small').innerHTML = roleBadge(result.certificates[index], index);
     const item = result.certificates[index];
+    if (item.ca && item.selfSigned && typeof item.inTrustStore === 'boolean') {
+      button.querySelector('.chain-node').insertAdjacentHTML('beforeend', `<span class="root-trust-badge" data-present="${item.inTrustStore}">${text(item.inTrustStore ? 'trustStorePresentBadge' : 'trustStoreAbsentBadge')}</span>`);
+    }
     if (item.source) {
       button.querySelector('.chain-node').insertAdjacentHTML('beforeend', `<span class="certificate-source">${text(item.source === 'local' && item.selfSigned ? 'localTrustAnchor' : item.source === 'local' ? 'chainSourceLocal' : 'chainSourceTLS')}</span>`);
       if (item.source === 'local') button.closest('li').classList.add('local-certificate');

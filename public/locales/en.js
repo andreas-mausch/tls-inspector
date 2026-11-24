@@ -1,4 +1,7 @@
 export default {
+  localTrustStore: 'Local trust store', trustStorePresent: 'Present', trustStoreAbsent: 'Not present',
+  trustStorePresentBadge: 'In the local trust store', trustStoreAbsentBadge: 'Not in the local trust store',
+  trustStoreMembershipNote: 'Matches the exact certificate by SHA-256 fingerprint. The root role alone does not imply trust; chain trust is checked separately by the TLS stack.',
   inspectionDuration: 'Inspection duration: {milliseconds} ms',
   localTrustAnchor: 'Local trust anchor',
   rootVariantTransition: 'Same CA · same key',

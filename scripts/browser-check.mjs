@@ -12,7 +12,7 @@ const certificate = (name, ca = false) => ({
   fingerprint: 'AB:'.repeat(19) + 'AB', fingerprint256: 'CD:'.repeat(31) + 'CD', fingerprint512: 'EF:'.repeat(63) + 'EF',
   subjectAltName: 'DNS:example.com, DNS:*.example.com, DNS:very-long-subdomain-for-mobile-layout-regression.example.com',
   keyUsage: ['1.3.6.1.5.5.7.3.1'], ca, publicKey: { type: 'rsa', details: { modulusLength: 4096, publicExponent: '65537' } },
-   issues: [], selfSigned: false, source: ca && name === 'Example Root CA' ? 'local' : 'tls',
+   issues: [], selfSigned: false, source: ca && name === 'Example Root CA' ? 'local' : 'tls', inTrustStore: ca && name === 'Example Root CA',
   signatureAlgorithm: 'sha256WithRSAEncryption', validation: { type: ca ? 'NA' : 'DV', policies: ['2.23.140.1.2.1'], evidence: ca ? null : '2.23.140.1.2.1' },
   pem: `-----BEGIN CERTIFICATE-----\n${name}\n-----END CERTIFICATE-----\n`, text: 'Certificate:\n' + 'Long technical raw output '.repeat(60)
 });
@@ -95,6 +95,11 @@ try {
     assert.deepEqual(positiveColors, checkColors, 'Use the same green palette for positive checks and exchange badges');
     assert.match(await page.locator('#panel-connection').innerText(), /Schlüsselaushandlung|Key exchange/);
     await page.locator('#tab-chain').click();
+    assert.equal(await page.locator('.root-trust-badge[data-present="true"]').count(), 1);
+    assert.equal(await page.locator('.chain-source-divider').count(), 1);
+    await page.locator('[data-certificate="2"]').click();
+    assert.match(await page.locator('.root-trust-details').innerText(), /Enthalten|Present/);
+    assert.match(await page.locator('#chain-preview > .certificate-source').innerText(), /Lokaler Vertrauensanker|Local trust anchor/);
     await page.locator('[data-certificate="1"]').click();
     assert.equal(await page.locator('#tab-chain').getAttribute('aria-selected'), 'true', 'Selection must stay in chain view');
     assert.match(await page.locator('#chain-preview').innerText(), /Example Issuing CA with a longer name/);
@@ -161,7 +166,7 @@ try {
     await page.locator('#reset').click();
     response = {
       ...fixture,
-      certificates: [fixture.certificates[0], fixture.certificates[1], { ...fixture.certificates[2], selfSigned: true, issues: ['UNTRUSTED_ROOT'] }],
+      certificates: [fixture.certificates[0], fixture.certificates[1], { ...fixture.certificates[2], selfSigned: true, source: 'tls', inTrustStore: false, chainLink: 'issuer', issues: ['UNTRUSTED_ROOT'] }],
       connection: { ...fixture.connection, authorized: false, authorizationError: 'SELF_SIGNED_CERT_IN_CHAIN' },
       diagnostics: { authorization: { code: 'UNTRUSTED_ROOT', certificateIndexes: [2], technicalCode: 'SELF_SIGNED_CERT_IN_CHAIN' } }
     };
@@ -169,8 +174,8 @@ try {
     await page.locator('[data-open-problem="2"]').waitFor();
     assert.equal(await page.locator('[data-open-problem]').count(), 1, 'Only the root is affected');
     await page.locator('[data-open-problem="2"]').click();
-    assert.equal(await page.locator('.chain-source-divider').count(), 1);
-    assert.match(await page.locator('#chain-preview > .certificate-source').innerText(), /Lokaler Vertrauensanker|Local trust anchor/);
+    assert.equal(await page.locator('.root-trust-badge[data-present="false"]').count(), 1);
+    assert.match(await page.locator('.root-trust-details').innerText(), /Nicht enthalten|Not present/);
     assert.match(await page.locator('#chain-preview h2').innerText(), /Example Root CA/);
     assert.match(await page.locator('#chain-preview .certificate-problems').innerText(), /SELF_SIGNED_CERT_IN_CHAIN/);
     await noOverflow('untrusted root details');
