@@ -77,7 +77,8 @@ try {
       if (process.env.UI_SCREENSHOTS) await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/${width}-${locale}-${tab}.png`, fullPage: true });
     }
     if (width === 320) assert.match(await page.locator('#panel-connection').innerText(), /\[2606:4700:4700::1111\]:443/);
-    assert.equal(await page.locator('#panel-connection .exchange-status[data-status="yes"]').count(), 2);
+    assert.equal(await page.locator('#panel-connection .exchange-status[data-status="yes"]').count(), 3);
+    assert.match(await page.locator('.cipher-description').innerText(), /AES/);
     const positiveColors = await page.locator('#panel-connection .exchange-status[data-status="yes"]').first().evaluate(element => {
       const style = getComputedStyle(element);
       return [style.backgroundColor, style.borderTopColor, style.color];
@@ -178,6 +179,23 @@ try {
     await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
     await page.locator('#message.error').waitFor();
     assert.match(await page.locator('#message').innerText(), /abgebrochen|reset/);
+    await page.locator('#reset').click();
+    response = { error: { code: 'TLS_DH_TOO_SMALL' }, partial: {
+      domain: 'example.com', checkedAt: fixture.checkedAt, certificates: [],
+      connection: { handshakeComplete: false, address: '1.1.1.1', family: 'IPv4', port: 443,
+        errorCode: 'TLS_DH_TOO_SMALL', technicalError: 'ERR_SSL_DH_KEY_TOO_SMALL' }
+    } };
+    await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
+    await page.locator('#panel-connection').getByText('ERR_SSL_DH_KEY_TOO_SMALL', { exact: true }).waitFor();
+    assert.equal(await page.locator('#tab-connection').getAttribute('aria-selected'), 'true');
+    assert.match(await page.locator('#panel-connection').innerText(), /1\.1\.1\.1:443/);
+    assert.match(await page.locator('#panel-connection').innerText(), /Diffie-Hellman \(DH\)/);
+    assert.equal(await page.locator('#panel-connection .exchange-status[data-status="warning"]').count(), 1);
+    assert.equal(await page.locator('[data-action="export"]').isDisabled(), true);
+    await noOverflow('failed handshake connection');
+    await page.locator('#language').selectOption(locale);
+    assert.match(await page.locator('#panel-connection').innerText(), /ERR_SSL_DH_KEY_TOO_SMALL/);
+    await page.locator('#language').selectOption(locale === 'de' ? 'en' : 'de');
     await page.locator('#reset').click();
     await page.locator('#tab-general').focus(); await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('#tab-chain').getAttribute('aria-selected'), 'true', 'Keyboard tab navigation');

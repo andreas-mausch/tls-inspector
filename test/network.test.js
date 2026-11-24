@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import tls from 'node:tls';
+import net from 'node:net';
 import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -10,6 +11,20 @@ import { X509Certificate } from 'node:crypto';
 import { assessCertificates } from '../certificate-assessment.js';
 
 const missing = () => Promise.reject(Object.assign(new Error('No records'), { code: 'ENODATA' }));
+test('failed TLS retains the connected endpoint without inventing negotiated data', async () => {
+  const server = net.createServer(socket => socket.once('data', () => socket.destroy()));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    await assert.rejects(connectTls('example.com', [{ address: '127.0.0.1', family: 4 }], { port: server.address().port }), error => {
+      assert.equal(error.connection.address, '127.0.0.1');
+      assert.equal(error.connection.handshakeComplete, false);
+      assert.equal(error.connection.protocol, null);
+      assert.equal(error.connection.cipher, null);
+      return true;
+    });
+  } finally { server.close(); await once(server, 'close'); }
+});
 test('resolves IPv4-only, IPv6-only and dual-stack domains', async () => {
   assert.deepEqual(await resolvePublicAddresses('example.com', { lookup4: async () => ['1.1.1.1'], lookup6: missing }), [{ address: '1.1.1.1', family: 4 }]);
   assert.deepEqual(await resolvePublicAddresses('example.com', { lookup4: missing, lookup6: async () => ['2606:4700:4700::1111'] }), [{ address: '2606:4700:4700::1111', family: 6 }]);
@@ -28,6 +43,7 @@ test('handles failed DNS, deadlines and one usable family', async () => {
 });
 
 test('maps network failures without confusing them with certificate validation', () => {
+  assert.equal(tlsConnectionError({ code: 'ERR_SSL_DH_KEY_TOO_SMALL' }).code, 'TLS_DH_TOO_SMALL');
   assert.equal(tlsConnectionError({ code: 'ECONNRESET' }).code, 'TLS_CONNECTION_RESET');
   assert.equal(tlsConnectionError({ code: 'ECONNREFUSED' }).code, 'TLS_CONNECTION_REFUSED');
   assert.equal(tlsConnectionError({ errors: [{ code: 'ENETUNREACH' }, { code: 'ECONNREFUSED' }] }).code, 'TLS_UNREACHABLE');

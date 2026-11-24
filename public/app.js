@@ -2,6 +2,7 @@ import { locales, fallbackLocale, resolveLocale, translate } from './i18n.js';
 import { domainFromPastedUrl } from './input.js';
 import { certificateDate } from './dates.js';
 import { keyExchangeProperties, keyExchangeDescription } from './key-exchange.js';
+import { cipherProperties } from './cipher.js';
 
 const $ = selector => document.querySelector(selector);
 $('#domain').addEventListener('paste', event => {
@@ -37,7 +38,7 @@ function properties(items) { return `<dl class="properties">${items.map(([key, v
 
 function renderState() {
   $('.window').classList.toggle('has-result', Boolean(result));
-  document.querySelectorAll('[data-requires-result]').forEach(button => { button.disabled = !result; });
+  document.querySelectorAll('[data-requires-result]').forEach(button => { button.disabled = !result || button.dataset.action === 'export' && !result.certificates.length; });
   $('#check-button').disabled = Boolean(request);
   $('#check-button').textContent = t(request ? 'checking' : 'check');
   $('#message').hidden = !request && !errorCode;
@@ -215,6 +216,22 @@ function renderDetails() {
 }
 
 function render() {
+  if (result.connection.handshakeComplete === false) {
+    const connection = result.connection;
+    const unavailable = t('unavailable');
+    const weakDH = connection.errorCode === 'TLS_DH_TOO_SMALL';
+    const ipv6 = connection.family === 'IPv6';
+    const endpoint = connection.address ? `${ipv6 ? `[${connection.address}]` : connection.address}:${connection.port}` : unavailable;
+    for (const panel of ['general', 'chain']) $('#panel-' + panel).innerHTML = `<p class="notice">${text('partialCertificateNotice')}</p>`;
+    $('#panel-connection').innerHTML = `<header class="panel-heading"><h2>${text('connectionHeading')}</h2></header><div class="connection-groups"><section class="connection-section"><h3>${text('endpointGroup')}</h3>${dataRows([['sni', result.domain], ['address', endpoint, true], ['addressFamily', connection.family || unavailable], ['checkedAt', date(result.checkedAt)]])}</section><section class="connection-section"><h3>${text('handshakeStatus')}</h3>${dataRows([['handshakeStatus', t('handshakeFailed')], ['technicalError', connection.technicalError || unavailable, true], ['protocol', unavailable], ['cipher', unavailable], ['alpn', unavailable], ['ephemeral', unavailable]])}<p class="notice">${text(`error_${connection.errorCode}`)}</p></section></div>`;
+    if (weakDH) {
+      const row = $('#panel-connection .connection-section:last-child .data-rows > div:last-child');
+      row.querySelector('dd').textContent = 'Diffie-Hellman (DH)';
+      row.insertAdjacentHTML('beforeend', `<p class="notice key-exchange-description">${text('exchangeBriefDH')}</p><div class="key-exchange-properties"><span class="exchange-status" data-status="warning">${text('weakDHParameters')}</span></div>`);
+    }
+    switchTab(currentTab);
+    return;
+  }
   const cert = result.certificates[0]; const connection = result.connection;
   const good = connection.authorized && connection.hostnameMatches && result.validity.validNow;
   const lifetime = result.validity.daysRemaining < 0
@@ -251,6 +268,8 @@ function render() {
   const ipv6 = connection.family === 'IPv6' || connection.address.includes(':');
   const endpoint = `${ipv6 ? `[${connection.address}]` : connection.address}:${connection.port}`;
   $('#panel-connection').innerHTML = `<header class="panel-heading"><div><h2>${text('connectionHeading')}</h2><p class="panel-description">${text('connectionHint')}</p></div></header><div class="connection-hero"><div><span class="eyebrow">${text('protocol')}</span><strong>${escape(connection.protocol)}</strong></div><div><span class="eyebrow">${text('alpn')}</span><strong>${escape(connection.alpn || t('notNegotiated'))}</strong></div></div><div class="connection-groups"><section class="connection-section"><h3>${text('endpointGroup')}</h3>${dataRows([['sni', result.domain], ['address', endpoint, true], ['addressFamily', ipv6 ? 'IPv6' : 'IPv4'], ['checkedAt', date(result.checkedAt)]])}</section><section class="connection-section"><h3>${text('cryptoGroup')}</h3>${dataRows([['cipher', connection.cipher.standardName || connection.cipher.name, true], ['ephemeral', connection.ephemeralKey ? [connection.ephemeralKey.name || connection.ephemeralKey.type, connection.ephemeralKey.size ? `${connection.ephemeralKey.size} bit` : null].filter(Boolean).join(' · ') : t('none'), true]])}</section></div>`;
+  const cipherFeatures = cipherProperties(connection.cipher);
+  $('#panel-connection .connection-section:last-child .data-rows > div:first-child').insertAdjacentHTML('beforeend', `<p class="notice cipher-description">${text(cipherFeatures.description)}</p><div class="key-exchange-properties">${cipherFeatures.aead ? `<span class="exchange-status" data-status="yes">${text('cipherAEAD')}</span>` : ''}${cipherFeatures.bits ? `<span class="exchange-status">${text('cipherKeyBits', { bits: cipherFeatures.bits })}</span>` : ''}${cipherFeatures.legacy ? `<span class="exchange-status" data-status="warning">${text('cipherLegacy')}</span>` : ''}</div>`);
   if (connection.ephemeralKey) {
     const features = keyExchangeProperties(connection.ephemeralKey);
     $('#panel-connection .connection-section:last-child').insertAdjacentHTML('beforeend', `<p class="notice key-exchange-description">${text(keyExchangeDescription(connection.ephemeralKey))}</p>`);
@@ -270,6 +289,9 @@ $('#check-form').addEventListener('submit', async event => {
       const code = data.error?.code;
       // Never display untrusted server text or use arbitrary translation keys.
       errorCode = Object.hasOwn(locales[fallbackLocale].messages, `error_${code}`) ? code : 'CHECK_FAILED';
+      if (data.partial?.connection?.handshakeComplete === false) {
+        result = data.partial; currentTab = 'connection'; render();
+      }
       return;
     }
     result = data; selectedCertificate = 0; expandedSections = defaultSections(); render();
@@ -277,7 +299,7 @@ $('#check-form').addEventListener('submit', async event => {
   finally { if (request === controller) { request = null; renderState(); } }
 });
 function exportCertificate() {
-  if (!result) return;
+  if (!result?.certificates[selectedCertificate]) return;
   const url = URL.createObjectURL(new Blob([result.certificates[selectedCertificate].pem], { type: 'application/x-pem-file' }));
   const link = document.createElement('a'); link.href = url; link.download = `${result.domain}-${selectedCertificate + 1}.pem`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

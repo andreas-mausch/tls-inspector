@@ -6,6 +6,7 @@ import { InspectionError, isPublicAddress } from './lib.js';
 export function tlsConnectionError(error) {
   if (error instanceof InspectionError) return error;
   const codes = [error?.code, ...(error?.errors || []).map(item => item.code)];
+  if (codes.includes('ERR_SSL_DH_KEY_TOO_SMALL')) return new InspectionError('TLS_DH_TOO_SMALL');
   if (codes.includes('ECONNRESET')) return new InspectionError('TLS_CONNECTION_RESET');
   if (codes.some(code => ['ENETUNREACH', 'EHOSTUNREACH', 'EADDRNOTAVAIL'].includes(code))) return new InspectionError('TLS_UNREACHABLE');
   if (codes.includes('ECONNREFUSED')) return new InspectionError('TLS_CONNECTION_REFUSED');
@@ -50,7 +51,18 @@ export function connectTls(domain, addresses, { port = 443, timeoutMs = 8000 } =
       }
     });
     const timer = setTimeout(() => socket.destroy(new InspectionError('TLS_TIMEOUT')), timeoutMs);
-    socket.once('error', error => { clearTimeout(timer); reject(tlsConnectionError(error)); });
+    let endpoint = { address: null, family: null, port };
+    socket.once('connect', () => {
+      endpoint = { address: socket.remoteAddress, family: socket.remoteFamily, port: socket.remotePort };
+    });
+    socket.once('error', error => {
+      clearTimeout(timer);
+      const failure = tlsConnectionError(error);
+      failure.connection = { ...endpoint, protocol: null, cipher: null, alpn: null, ephemeralKey: null,
+        handshakeComplete: false, errorCode: failure.code,
+        technicalError: typeof error.code === 'string' ? error.code : null };
+      reject(failure);
+    });
     socket.once('secureConnect', () => {
       try {
         const peer = socket.getPeerCertificate(true);

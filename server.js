@@ -28,7 +28,12 @@ function opensslText(pem) {
 
 async function inspect(domain) {
   const addresses = await resolvePublicAddresses(domain);
-  const result = await connectTls(domain, addresses);
+  let result;
+  try { result = await connectTls(domain, addresses); }
+  catch (error) {
+    if (error.connection) error.partial = { domain, checkedAt: new Date().toISOString(), connection: error.connection, certificates: [] };
+    throw error;
+  }
   if (!result.chain.length) throw new InspectionError('NO_CERTIFICATE');
   const now = Date.now();
   const parsed = result.chain.map(raw => new X509Certificate(raw));
@@ -52,6 +57,7 @@ assets['/favicon.svg'] = ['favicon.svg', 'image/svg+xml'];
 assets['/input.js'] = ['input.js', 'text/javascript; charset=utf-8'];
 assets['/dates.js'] = ['dates.js', 'text/javascript; charset=utf-8'];
 assets['/key-exchange.js'] = ['key-exchange.js', 'text/javascript; charset=utf-8'];
+assets['/cipher.js'] = ['cipher.js', 'text/javascript; charset=utf-8'];
 assets['/i18n.js'] = ['i18n.js', 'text/javascript; charset=utf-8'];
 for (const locale of Object.keys(locales)) assets[`/locales/${locale}.js`] = [`locales/${locale}.js`, 'text/javascript; charset=utf-8'];
 const server = http.createServer(async (req, res) => {
@@ -71,7 +77,7 @@ const server = http.createServer(async (req, res) => {
     if (active >= 8 || rate.count > 20) { res.writeHead(429); res.end(JSON.stringify({ error: { code: 'RATE_LIMITED' } })); return; }
     active++;
     try { res.end(JSON.stringify(await inspect(normalizeDomain(url.searchParams.get('domain'))))); }
-    catch (error) { res.writeHead(400); res.end(JSON.stringify({ error: { code: error instanceof InspectionError ? error.code : 'CHECK_FAILED' } })); }
+    catch (error) { res.writeHead(400); res.end(JSON.stringify({ error: { code: error instanceof InspectionError ? error.code : 'CHECK_FAILED' }, ...(error.partial ? { partial: error.partial } : {}) })); }
     finally { active--; }
     return;
   }

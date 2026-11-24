@@ -143,6 +143,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .key-exchange-properties { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .connection-section .data-rows:has(+ .key-exchange-description) > div:last-child { padding-bottom: 0; }
 .key-exchange-description { margin-top: 0.25rem; }
+.cipher-description { margin-top: 0.25rem; }
+.exchange-status[data-status="warning"] { border-color: #bd9589; background: #f1e0d9; color: #85352b; }
 .exchange-status { display: inline-block; padding: 0.1875rem 0.4375rem; border: 1px solid #aaa69e; color: #595750; font-size: 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
 .exchange-status[data-status="yes"] { border-color: #aab4a3; background: #e7ebe2; color: #3b543b; font-weight: bold; }
 .panel-actions { display: flex; justify-content: end; margin-top: 0.875rem; }
