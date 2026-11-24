@@ -95,7 +95,7 @@ try {
     assert.deepEqual(positiveColors, checkColors, 'Use the same green palette for positive checks and exchange badges');
     assert.match(await page.locator('#panel-connection').innerText(), /Schlüsselaushandlung|Key exchange/);
     await page.locator('#tab-chain').click();
-    assert.equal(await page.locator('.root-trust-badge[data-present="true"]').count(), 1);
+    assert.equal(await page.locator('.root-trust-badge[data-present="true"]').count(), 0, 'Local trust anchors do not repeat membership as a badge');
     assert.equal(await page.locator('.chain-source-divider').count(), 1);
     await page.locator('[data-certificate="2"]').click();
     assert.match(await page.locator('.root-trust-details').innerText(), /Enthalten|Present/);

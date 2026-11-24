@@ -272,7 +272,7 @@ function render() {
     const index = Number(button.dataset.certificate);
     button.querySelector('.chain-node small').innerHTML = roleBadge(result.certificates[index], index);
     const item = result.certificates[index];
-    if (item.ca && item.selfSigned && typeof item.inTrustStore === 'boolean') {
+    if (item.ca && item.selfSigned && item.source !== 'local' && typeof item.inTrustStore === 'boolean') {
       button.querySelector('.chain-node').insertAdjacentHTML('beforeend', `<span class="root-trust-badge" data-present="${item.inTrustStore}">${text(item.inTrustStore ? 'trustStorePresentBadge' : 'trustStoreAbsentBadge')}</span>`);
     }
     if (item.source) {
