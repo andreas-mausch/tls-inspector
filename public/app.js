@@ -206,6 +206,7 @@ function renderDetails() {
       ${detailSection('fingerprints', 'fingerprintGroup', 'fingerprintHint', dataRows([['sha256', cert.fingerprint256, true], ['sha512', cert.fingerprint512, true], ['sha1', cert.fingerprint, true]]))}
       ${detailSection('raw', 'rawGroup', 'rawHint', `<label for="certificate-pem" class="raw-label">${text('pem')}</label><textarea id="certificate-pem" readonly rows="6" spellcheck="false">${escape(cert.pem)}</textarea><details class="raw-openssl"><summary>${text('fullView')}</summary><pre>${escape(cert.text)}</pre></details>`)}
     </div><div class="panel-actions"><button type="button" id="download">${text('export')}</button></div>`;
+  if (cert.source) $('#chain-preview .panel-heading').insertAdjacentHTML('afterend', `<p class="certificate-source">${text(cert.source === 'local' && cert.selfSigned ? 'localTrustAnchor' : cert.source === 'local' ? 'chainSourceLocal' : 'chainSourceTLS')}</p>${cert.chainLink === 'rootVariant' ? `<p class="notice">${text('rootVariantNotice')}</p>` : ''}`);
   $('#download').addEventListener('click', exportCertificate);
   $('#chain-preview').querySelectorAll('[data-section]').forEach(section => section.addEventListener('toggle', () => {
     // Ignore delayed toggle events from elements replaced during rendering.
@@ -264,7 +265,16 @@ function render() {
   $('#panel-chain').querySelectorAll('[data-certificate]').forEach(button => {
     const index = Number(button.dataset.certificate);
     button.querySelector('.chain-node small').innerHTML = roleBadge(result.certificates[index], index);
+    const item = result.certificates[index];
+    if (item.source) {
+      button.querySelector('.chain-node').insertAdjacentHTML('beforeend', `<span class="certificate-source">${text(item.source === 'local' && item.selfSigned ? 'localTrustAnchor' : item.source === 'local' ? 'chainSourceLocal' : 'chainSourceTLS')}</span>`);
+      if (item.source === 'local') button.closest('li').classList.add('local-certificate');
+      if (item.source === 'local' && result.certificates[index - 1]?.source !== 'local') {
+        button.closest('li').insertAdjacentHTML('afterbegin', `<p class="chain-source-divider">${text(item.selfSigned ? 'localTrustAnchor' : 'chainSourceLocal')}${item.chainLink === 'rootVariant' ? `<span class="certificate-source">${text('rootVariantTransition')}</span>` : ''}</p>`);
+      }
+    }
   });
+  if (result.certificates.some(cert => cert.source === 'local')) $('#panel-chain').insertAdjacentHTML('beforeend', `<p class="notice">${text('chainCompletionNote')}</p>`);
   renderDetails();
   const ipv6 = connection.family === 'IPv6' || connection.address.includes(':');
   const endpoint = `${ipv6 ? `[${connection.address}]` : connection.address}:${connection.port}`;

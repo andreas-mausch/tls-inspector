@@ -12,13 +12,13 @@ const certificate = (name, ca = false) => ({
   fingerprint: 'AB:'.repeat(19) + 'AB', fingerprint256: 'CD:'.repeat(31) + 'CD', fingerprint512: 'EF:'.repeat(63) + 'EF',
   subjectAltName: 'DNS:example.com, DNS:*.example.com, DNS:very-long-subdomain-for-mobile-layout-regression.example.com',
   keyUsage: ['1.3.6.1.5.5.7.3.1'], ca, publicKey: { type: 'rsa', details: { modulusLength: 4096, publicExponent: '65537' } },
-  issues: [], selfSigned: false,
+   issues: [], selfSigned: false, source: ca && name === 'Example Root CA' ? 'local' : 'tls',
   signatureAlgorithm: 'sha256WithRSAEncryption', validation: { type: ca ? 'NA' : 'DV', policies: ['2.23.140.1.2.1'], evidence: ca ? null : '2.23.140.1.2.1' },
   pem: `-----BEGIN CERTIFICATE-----\n${name}\n-----END CERTIFICATE-----\n`, text: 'Certificate:\n' + 'Long technical raw output '.repeat(60)
 });
 const fixture = {
   domain: 'example.com', checkedAt: '2026-11-24T12:00:00Z',
-  certificates: [certificate('example.com'), { ...certificate('Example Issuing CA with a longer name', true), intermediate: true }, { ...certificate('Example Root CA', true), selfSigned: true }],
+   certificates: [certificate('example.com'), { ...certificate('Example Issuing CA with a longer name', true), intermediate: true }, { ...certificate('Example Root CA', true), selfSigned: true, chainLink: 'rootVariant' }],
   connection: { address: '1.1.1.1', port: 443, protocol: 'TLSv1.3', cipher: { standardName: 'TLS_AES_256_GCM_SHA384' }, alpn: 'h2', ephemeralKey: { type: 'ECDH', name: 'X25519MLKEM768' }, authorized: true, hostnameMatches: true },
   validity: { validNow: true, daysRemaining: 400 }, limitations: ['limitRevocation', 'limitHandshake', 'limitTrust', 'limitNetwork']
 };
@@ -162,6 +162,8 @@ try {
     await page.locator('[data-open-problem="2"]').waitFor();
     assert.equal(await page.locator('[data-open-problem]').count(), 1, 'Only the root is affected');
     await page.locator('[data-open-problem="2"]').click();
+    assert.equal(await page.locator('.chain-source-divider').count(), 1);
+    assert.match(await page.locator('#chain-preview > .certificate-source').innerText(), /Lokaler Vertrauensanker|Local trust anchor/);
     assert.match(await page.locator('#chain-preview h2').innerText(), /Example Root CA/);
     assert.match(await page.locator('#chain-preview .certificate-problems').innerText(), /SELF_SIGNED_CERT_IN_CHAIN/);
     await noOverflow('untrusted root details');

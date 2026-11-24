@@ -4,14 +4,14 @@ function verifies(cert, key) {
   try { return cert.verify(key); } catch { return null; }
 }
 
-export function assessCertificates(chain, connection, now = Date.now()) {
+export function assessCertificates(chain, connection, now = Date.now(), links = []) {
   const certificates = chain.map((cert, index) => {
     const issues = [];
     if (now < Date.parse(cert.validFrom)) issues.push('NOT_YET_VALID');
     if (now > Date.parse(cert.validTo)) issues.push('EXPIRED');
     if (index === 0 && !connection.hostnameMatches) issues.push('HOSTNAME_MISMATCH');
     if (index > 0 && !cert.ca) issues.push('INVALID_CA');
-    if (chain[index + 1] && verifies(cert, chain[index + 1].publicKey) === false) issues.push('INVALID_SIGNATURE');
+    if (chain[index + 1] && links[index + 1] !== 'rootVariant' && verifies(cert, chain[index + 1].publicKey) === false) issues.push('INVALID_SIGNATURE');
     const child = chain[index - 1];
     const intermediate = index > 0 && cert.ca && cert.subject !== cert.issuer
       && child.issuer === cert.subject && verifies(child, cert.publicKey) === true;

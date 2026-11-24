@@ -1,4 +1,9 @@
 export default {
+  localTrustAnchor: 'Local trust anchor',
+  rootVariantTransition: 'Same CA · same key',
+  rootVariantNotice: 'Self-signed, locally trusted variant of the same CA. It can verify the preceding subordinate certificate; it is not the issuer of the cross-signed variant. The internally used validation path remains unknown.',
+  chainSourceTLS: 'Provided by the TLS stack', chainSourceLocal: 'Added locally · Trust store',
+  chainCompletionNote: 'Local additions are linked by issuer and signature. They do not prove the internally used validation path. Node.js does not unambiguously identify the origin of the original certificates.',
   error_INVALID_PORT: 'The port must be an integer between 1 and 65535.',
   error_TLS_VERSION_UNSUPPORTED: 'No shared supported TLS version. The inspection client only allows TLS 1.2 and later.',
   weakDHParameters: 'DH parameters too weak',

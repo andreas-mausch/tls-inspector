@@ -1,4 +1,9 @@
 export default {
+  localTrustAnchor: 'Lokaler Vertrauensanker',
+  rootVariantTransition: 'Gleiche CA · gleicher Schlüssel',
+  rootVariantNotice: 'Selbstsignierte, lokal vertraute Variante derselben CA. Sie kann das vorhergehende untergeordnete Zertifikat verifizieren; sie ist nicht der Aussteller der cross-signierten Variante. Der intern verwendete Validierungspfad bleibt unbekannt.',
+  chainSourceTLS: 'Vom TLS-Stack geliefert', chainSourceLocal: 'Lokal ergänzt · Truststore',
+  chainCompletionNote: 'Lokale Ergänzungen sind über Aussteller und Signatur verknüpft. Sie belegen nicht den intern verwendeten Validierungspfad. Node.js weist die Herkunft der ursprünglich gelieferten Zertifikate nicht eindeutig aus.',
   error_INVALID_PORT: 'Der Port muss eine ganze Zahl zwischen 1 und 65535 sein.',
   error_TLS_VERSION_UNSUPPORTED: 'Keine gemeinsame unterstützte TLS-Version. Der Prüfclient erlaubt nur TLS 1.2 und neuer.',
   weakDHParameters: 'Zu schwache DH-Parameter',

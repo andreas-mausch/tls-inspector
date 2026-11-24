@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { normalizeTarget, classifyPolicies, InspectionError } from './lib.js';
 import { resolvePublicAddresses, connectTls } from './network.js';
 import { assessCertificates } from './certificate-assessment.js';
+import { completeChain } from './chain-completion.js';
 import { locales } from './public/i18n.js';
 
 const port = Number(process.env.PORT || 3000);
@@ -36,8 +37,9 @@ async function inspect({ domain, port }) {
   }
   if (!result.chain.length) throw new InspectionError('NO_CERTIFICATE');
   const now = Date.now();
-  const parsed = result.chain.map(raw => new X509Certificate(raw));
-  const assessment = assessCertificates(parsed, result.connection, now);
+  const completed = completeChain(result.chain.map(raw => new X509Certificate(raw)));
+  const parsed = completed.certificates;
+  const assessment = assessCertificates(parsed, result.connection, now, completed.links);
   const certificates = await Promise.all(parsed.map(async (cert, index) => {
     const pem = cert.toString();
     const text = await opensslText(pem);
@@ -45,6 +47,8 @@ async function inspect({ domain, port }) {
     return { subject: cert.subject, issuer: cert.issuer, serialNumber: cert.serialNumber, validFrom: cert.validFrom, validTo: cert.validTo, fingerprint: cert.fingerprint, fingerprint256: cert.fingerprint256, fingerprint512: cert.fingerprint512, subjectAltName: cert.subjectAltName || null, keyUsage: cert.keyUsage || [], ca: cert.ca, publicKey: { type: key.asymmetricKeyType, details: key.asymmetricKeyDetails }, signatureAlgorithm: text.match(/Signature Algorithm:\s*([^\n]+)/)?.[1]?.trim() || null, validation: classifyPolicies(text), ...assessment.certificates[index], pem, text };
   }));
   for (const cert of certificates) {
+    cert.source = completed.sources[certificates.indexOf(cert)];
+    cert.chainLink = completed.links[certificates.indexOf(cert)];
     cert.publicKey.details = JSON.parse(JSON.stringify(cert.publicKey.details || {}, (_, value) => typeof value === 'bigint' ? value.toString() : value));
     if (cert.ca) cert.validation = { ...cert.validation, type: 'NA', evidence: null };
   }

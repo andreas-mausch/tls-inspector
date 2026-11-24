@@ -44,6 +44,12 @@ Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browse
 
 ### Grenzen der Node.js-TLS-API und mögliche Weiterentwicklung
 
+Implementierte Kettenergänzung: Fehlende Aussteller werden ausschließlich aus den Standard-Vertrauenszertifikaten des laufenden Node.js-Prozesses ergänzt (`tls.getCACertificates('default')`; bei älteren Node-Versionen nur die eingebauten `tls.rootCertificates`). Ausstellername, `checkIssued` und Signaturprüfung müssen passen; bei mehreren unterschiedlichen passenden Zertifikaten wird nicht geraten. Keine AIA-Netzwerkabrufe. Maximal 12 Zertifikate und Fingerprint-basierte Duplikat-/Zyklensperren begrenzen die Ergänzung. Vollständige Details und PEM-Export sind auch für ergänzte Zertifikate verfügbar.
+
+Die Oberfläche trennt „Vom TLS-Stack geliefert“ und „Lokal ergänzt · Truststore“ sichtbar. Diese Ergänzung erzeugt einen signaturverknüpften Anzeigepfad, nicht zwingend den intern validierten Pfad. Sie ändert das vom TLS-Stack ermittelte Vertrauensurteil nicht. Die ursprüngliche Herkunft der TLS-Stack-Zertifikate bleibt unbekannt; der Abschnitt darf deshalb nicht als nachweislich vom Server gesendet bezeichnet werden. Nicht lokal verfügbare oder mehrdeutige Aussteller bleiben unergänzt.
+
+Bei einer cross-signierten CA wird außerdem eine lokal vertraute, selbstsignierte Variante berücksichtigt: Subject und öffentlicher Schlüssel (DER-kodiertes SPKI) müssen identisch sein, Selbstsignatur und Signatur des vorhergehenden untergeordneten Zertifikats müssen sich verifizieren lassen. Eine eindeutige Variante erscheint als „Lokaler Vertrauensanker“ mit dem expliziten Übergang „Gleiche CA · gleicher Schlüssel“. Das cross-signierte Original bleibt sichtbar; der Übergang ist keine Ausstellerbeziehung zwischen diesen beiden Zertifikaten. Die lokale Variante kann den Pfad ab dem untergeordneten Zertifikat verankern, ohne den externen Cross-Signing-Aussteller zu benötigen. Dieser Übergang wird bei der lokalen Signaturdiagnose nicht fälschlich als Ausstellerkante geprüft. Der tatsächlich intern verwendete Pfad bleibt weiterhin unbekannt.
+
 Node.js bleibt für den Webserver und einfache TLS-Prüfungen geeignet. Für eine tiefere Diagnose begrenzt die derzeit verwendete TLS-API jedoch die verfügbaren Informationen:
 
 - `getPeerCertificate(true)` liefert nicht zuverlässig den vollständigen, tatsächlich verwendeten Validierungspfad. Die angezeigte Kette ist deshalb nicht zwingend identisch mit dem von OpenSSL validierten Pfad.
@@ -62,7 +68,7 @@ Ziele einer solchen Erweiterung:
 - Verfügbare Handshake-Nachrichten für präzisere Fehlerdiagnosen auswerten. Nicht jeder Server liefert bei einem Abbruch eine Versionsangabe; eine gewählte Version beschreibt nicht alle unterstützten Versionen.
 - OCSP-/CRL-Prüfungen als gesonderte Funktion untersuchen, einschließlich eigener Netzwerklimits und SSRF-Schutz für Zertifikats-URLs.
 
-Dies ist eine dokumentierte Entwicklungsrichtung, keine bereits implementierte Funktion. OpenSSL allein garantiert weder Herkunftsangaben noch den vollständigen Validierungspfad. DNS-Pinning, Sperren privater/reservierter Ziele, Zeit- und Anfragelimits sowie die Mindestversion TLS 1.2 sollen erhalten bleiben.
+Die weitergehende OpenSSL-Analyse ist eine dokumentierte Entwicklungsrichtung, keine bereits implementierte Funktion. Die lokale Anzeigepfad-Ergänzung ist davon unabhängig bereits umgesetzt. OpenSSL allein garantiert weder Herkunftsangaben noch den vollständigen Validierungspfad. DNS-Pinning, Sperren privater/reservierter Ziele, Zeit- und Anfragelimits sowie die Mindestversion TLS 1.2 sollen erhalten bleiben.
 
 Öffentliche IPv4- und IPv6-Domains auf einem frei wählbaren Port (Standard 443). A- und AAAA-Einträge werden parallel aufgelöst, geprüft und für den TLS-Verbindungsaufbau festgesetzt (Schutz vor DNS-Rebinding). Node.js verwendet Happy Eyeballs mit einem Familien-Fallback nach 250 ms und einem Gesamt-Verbindungslimit von 8 Sekunden. Fehlt eine Adressfamilie, kann die andere verwendet werden. Es wird ein erreichbarer Verbindungsweg geprüft, nicht jedes IPv4-/IPv6-Ziel separat; unterschiedliche Zertifikate pro Ziel werden daher nicht vollständig erfasst. Die verwendete Adresse und Familie stehen im Verbindungs-Tab und in `connection.address` / `connection.family`.
 
