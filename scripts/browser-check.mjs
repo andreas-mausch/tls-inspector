@@ -98,7 +98,7 @@ try {
     assert.equal(await page.locator('.root-trust-badge[data-present="true"]').count(), 0, 'Local trust anchors do not repeat membership as a badge');
     assert.equal(await page.locator('.chain-source-divider').count(), 1);
     await page.locator('[data-certificate="2"]').click();
-    assert.match(await page.locator('.root-trust-details').innerText(), /Enthalten|Present/);
+    assert.equal(await page.locator('.root-trust-details').count(), 0, 'Do not repeat trust store membership in details');
     assert.match(await page.locator('#chain-preview > .certificate-source').innerText(), /Lokaler Vertrauensanker|Local trust anchor/);
     await page.locator('[data-certificate="1"]').click();
     assert.equal(await page.locator('#tab-chain').getAttribute('aria-selected'), 'true', 'Selection must stay in chain view');
@@ -175,7 +175,7 @@ try {
     assert.equal(await page.locator('[data-open-problem]').count(), 1, 'Only the root is affected');
     await page.locator('[data-open-problem="2"]').click();
     assert.equal(await page.locator('.root-trust-badge[data-present="false"]').count(), 1);
-    assert.match(await page.locator('.root-trust-details').innerText(), /Nicht enthalten|Not present/);
+    assert.match(await page.locator('.root-trust-badge[data-present="false"]').innerText(), /Nicht im lokalen Truststore|Not in the local trust store/);
     assert.match(await page.locator('#chain-preview h2').innerText(), /Example Root CA/);
     assert.match(await page.locator('#chain-preview .certificate-problems').innerText(), /SELF_SIGNED_CERT_IN_CHAIN/);
     await noOverflow('untrusted root details');

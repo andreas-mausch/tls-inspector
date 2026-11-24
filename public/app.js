@@ -210,9 +210,6 @@ function renderDetails() {
       ${detailSection('raw', 'rawGroup', 'rawHint', `<label for="certificate-pem" class="raw-label">${text('pem')}</label><textarea id="certificate-pem" readonly rows="6" spellcheck="false">${escape(cert.pem)}</textarea><details class="raw-openssl"><summary>${text('fullView')}</summary><pre>${escape(cert.text)}</pre></details>`)}
     </div><div class="panel-actions"><button type="button" id="download">${text('export')}</button></div>`;
   if (cert.source) $('#chain-preview .panel-heading').insertAdjacentHTML('afterend', `<p class="certificate-source">${text(cert.source === 'local' && cert.selfSigned ? 'localTrustAnchor' : cert.source === 'local' ? 'chainSourceLocal' : 'chainSourceTLS')}</p>${cert.chainLink === 'rootVariant' ? `<p class="notice">${text('rootVariantNotice')}</p>` : ''}`);
-  if (cert.ca && cert.selfSigned && typeof cert.inTrustStore === 'boolean') {
-    $('#chain-preview .panel-heading').insertAdjacentHTML('afterend', `<div class="root-trust-details">${properties([['localTrustStore', t(cert.inTrustStore ? 'trustStorePresent' : 'trustStoreAbsent')]])}<p class="notice">${text('trustStoreMembershipNote')}</p></div>`);
-  }
   $('#download').addEventListener('click', exportCertificate);
   $('#chain-preview').querySelectorAll('[data-section]').forEach(section => section.addEventListener('toggle', () => {
     // Ignore delayed toggle events from elements replaced during rendering.
