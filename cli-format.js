@@ -38,7 +38,6 @@ export function formatReport(result, { lang = 'de', color = false, width = 80, v
     const role = index === 0 ? t('Serverzertifikat', 'Server certificate') : cert.selfSigned ? t('Root-CA', 'Root CA') : cert.intermediate ? 'Intermediate' : 'CA';
     const heading = `${index + 1}. ${terminalText(cn(cert.subject))} · ${role}`;
     add(heading, cert.issues?.length ? '31;1' : outsideValidatedPath(cert, result) ? '90' : '1');
-    row('CN', cn(cert.subject));
     row('SAN', cert.subjectAltName);
     row(t('Seriennummer', 'Serial number'), cert.serialNumber);
     if (cert.issues?.length) row(t('Befunde', 'Findings'), cert.issues.join(', '), '31;1');

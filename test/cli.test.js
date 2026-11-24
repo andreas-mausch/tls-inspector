@@ -47,7 +47,7 @@ test('terminal report preserves provenance and successful-path semantics in both
   assert.equal(terminalText('evil\x1b[2J\r\nname'), 'evil [2J  name');
 });
 
-test('CLI puts red failure reasons on line two and always shows CN and SAN', () => {
+test('CLI puts red failure reasons on line two and shows the CN only in the heading', () => {
   const result = {
     domain: 'wrong.host.badssl.com',
     connection: { authorized: true, hostnameMatches: false, protocol: 'TLSv1.2' },
@@ -59,7 +59,8 @@ test('CLI puts red failure reasons on line two and always shows CN and SAN', () 
   const lines = report.split('\n');
   assert.match(lines[0], /^TLS INSPECTOR/);
   assert.match(lines[1], /\x1b\[31;1m.*HOSTNAME_MISMATCH/);
-  assert.match(report, /CN: \*\.badssl.com/);
+  assert.match(report, /1\. \*\.badssl.com · Serverzertifikat/);
+  assert.doesNotMatch(report, /  CN:/);
   assert.match(report, /SAN: DNS:\*\.badssl.com, DNS:badssl.com/);
   assert.match(report, /Seriennummer: 0123ABCD/);
   assert.match(formatReport(result, { lang: 'en' }), /Serial number: 0123ABCD/);
