@@ -1,5 +1,6 @@
 import { locales, fallbackLocale, resolveLocale, translate } from './i18n.js';
 import { domainFromPastedUrl } from './input.js';
+import { certificateDate } from './dates.js';
 
 const $ = selector => document.querySelector(selector);
 $('#domain').addEventListener('paste', event => {
@@ -23,7 +24,7 @@ let helpTopic = null;
 const t = (key, params) => translate(locale, key, params);
 const escape = value => String(value ?? '–').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const text = (key, params) => escape(t(key, params));
-const date = value => new Intl.DateTimeFormat(locales[locale].format, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+const date = value => certificateDate(value, locales[locale].format, result ? Date.parse(result.checkedAt) : Date.now(), value !== result?.checkedAt);
 const commonName = subject => subject.match(/(?:^|\n)CN=(.*)/)?.[1] || subject;
 const validationType = cert => ['DV', 'OV', 'EV'].includes(cert.validation.type) ? cert.validation.type : t(cert.validation.type === 'NA' ? 'notApplicable' : 'unknown');
 function validationPresentation(type) {
