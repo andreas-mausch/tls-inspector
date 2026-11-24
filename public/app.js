@@ -10,6 +10,7 @@ let selectedField = 0;
 let currentTab = 'general';
 let request = null;
 let errorCode = null;
+let helpTopic = null;
 const t = (key, params) => translate(locale, key, params);
 const escape = value => String(value ?? '–').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const text = (key, params) => escape(t(key, params));
@@ -19,6 +20,7 @@ const validationType = cert => ['DV', 'OV', 'EV'].includes(cert.validation.type)
 function properties(items) { return `<dl class="properties">${items.map(([key, value]) => `<div class="property"><dt>${text(key)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`; }
 
 function renderState() {
+  document.querySelectorAll('[data-requires-result]').forEach(button => { button.disabled = !result; });
   $('#check-button').disabled = Boolean(request);
   $('#check-button').textContent = t(request ? 'checking' : 'check');
   $('#message').hidden = !request && !errorCode;
@@ -36,6 +38,7 @@ function applyLocale() {
   document.querySelectorAll('[data-i18n-aria-label]').forEach(element => { element.setAttribute('aria-label', t(element.dataset.i18nAriaLabel)); });
   $('#language').value = locale;
   if (result) render();
+  if (helpTopic) renderHelp();
   renderState();
 }
 for (const [code, configuration] of Object.entries(locales)) {
@@ -45,6 +48,47 @@ $('#language').addEventListener('change', event => {
   locale = resolveLocale([event.target.value]);
   try { localStorage.setItem('tls-inspector.locale', locale); } catch { /* Continue without persistence. */ }
   applyLocale();
+});
+
+// Native disclosures and buttons keep normal Tab/Enter/Space navigation.
+// Do not use ARIA menu roles without implementing their full keyboard model.
+function closeMenus() {
+  document.querySelectorAll('.menu[open]').forEach(menu => { menu.open = false; });
+}
+document.querySelectorAll('.menu summary').forEach(summary => {
+  summary.addEventListener('click', () => {
+    document.querySelectorAll('.menu').forEach(menu => { if (menu !== summary.parentElement) menu.open = false; });
+  });
+});
+document.addEventListener('click', event => { if (!event.target.closest('.menu')) closeMenus(); });
+document.addEventListener('focusin', event => { if (!event.target.closest('.menu')) closeMenus(); });
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const menu = document.querySelector('.menu[open]');
+  if (menu) { event.preventDefault(); closeMenus(); menu.querySelector('summary').focus(); }
+});
+
+function renderHelp() {
+  $('#help-title').textContent = t(helpTopic === 'scope' ? 'helpScope' : 'helpValidation');
+  $('#help-content').innerHTML = helpTopic === 'scope'
+    ? `<p>${text('scopeDescription')}</p><h2>${text('limits')}</h2><ul class="limitations">${['limitRevocation', 'limitHandshake', 'limitTrust', 'limitNetwork'].map(key => `<li>${text(key)}</li>`).join('')}</ul><p>${text('notice')}</p>`
+    : `<dl>${['DV', 'OV', 'EV'].map(type => `<dt>${type}</dt><dd>${text(`validation${type}`)}</dd>`).join('')}</dl><p>${text('validationHelpNote')}</p>`;
+}
+$('#help-dialog').addEventListener('close', () => { helpTopic = null; });
+document.querySelectorAll('[data-action]').forEach(button => {
+  button.addEventListener('click', () => {
+    closeMenus();
+    button.closest('.menu').querySelector('summary').focus();
+    const action = button.dataset.action;
+    if (action === 'export') exportCertificate();
+    else if (action === 'reset') resetInspection();
+    else if (['general', 'details', 'chain', 'connection'].includes(action)) switchTab(action, true);
+    else {
+      helpTopic = action; renderHelp();
+      // Return focus to a visible trigger, not the now-hidden popup button.
+      $('#help-dialog').showModal();
+    }
+  });
 });
 
 function switchTab(tab, focus = false) {
@@ -114,7 +158,7 @@ function render() {
     ['sni', result.domain], ['address', `${connection.address}:${connection.port}`], ['protocol', connection.protocol],
     ['cipher', connection.cipher.standardName || connection.cipher.name], ['alpn', connection.alpn || t('notNegotiated')],
     ['ephemeral', connection.ephemeralKey ? JSON.stringify(connection.ephemeralKey) : t('none')], ['checkedAt', date(result.checkedAt)]
-  ])}<h3 class="connection-heading">${text('limits')}</h3><ul class="limitations">${result.limitations.map(key => `<li>${text(key)}</li>`).join('')}</ul>`;
+  ])}`;
   switchTab(currentTab);
 }
 
@@ -135,13 +179,15 @@ $('#check-form').addEventListener('submit', async event => {
   } catch (error) { if (error.name !== 'AbortError') errorCode = 'NETWORK'; }
   finally { if (request === controller) { request = null; renderState(); } }
 });
-$('#download').addEventListener('click', () => {
+function exportCertificate() {
   if (!result) return;
   const url = URL.createObjectURL(new Blob([result.certificates[selectedCertificate].pem], { type: 'application/x-pem-file' }));
   const link = document.createElement('a'); link.href = url; link.download = `${result.domain}-${selectedCertificate + 1}.pem`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-$('#reset').addEventListener('click', () => {
+}
+function resetInspection() {
   request?.abort(); request = null; result = null; errorCode = null; selectedCertificate = 0; selectedField = 0;
   $('#domain').value = ''; switchTab('general'); renderState(); $('#domain').focus();
-});
+}
+$('#download').addEventListener('click', exportCertificate);
+$('#reset').addEventListener('click', resetInspection);
 applyLocale();

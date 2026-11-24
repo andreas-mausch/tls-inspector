@@ -21,6 +21,7 @@ npm start
 - DV/OV/EV anhand der standardisierten CA/Browser-Forum-Policy-OIDs; sonst ausdrücklich „Unbekannt“ (auch für nicht zugeordnete herstellerspezifische EV-Policies)
 - TLS-Version, Cipher, ALPN, temporärer Schlüssel und Zieladresse
 - Tastaturbedienbare Tabs, responsive Darstellung, Lade- und Fehlerzustände
+- Funktionale Menüs: Datei (PEM-Export des ausgewählten Zertifikats, Zurücksetzen), Ansicht (Tabs), Hilfe (Prüfumfang und DV/OV/EV). Ohne Prüfergebnis sind Export und Ansichtsaktionen deaktiviert. Native Menü-Disclosures und modale Hilfedialoge unterstützen Tastaturbedienung und Escape.
 
 ## Übersetzungen / Internationalisierung
 

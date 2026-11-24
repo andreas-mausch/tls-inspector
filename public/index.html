@@ -5,7 +5,12 @@
   <header class="desktop-label"><span class="mini-icon">▣</span><span data-i18n="desktop">INTERNET-SICHERHEIT</span><span class="desktop-note">TLS Certificate Inspector</span></header>
   <main class="window">
     <div class="titlebar"><span>▣ &nbsp; <span data-i18n="certificates">Zertifikate</span></span><span class="window-controls" aria-hidden="true"><i>_</i><i>□</i><i>×</i></span></div>
-    <div class="menubar"><span data-i18n="file">Datei</span><span data-i18n="view">Ansicht</span><span data-i18n="help">Hilfe</span><label for="language" data-i18n="language">Sprache</label><select id="language"></select></div>
+    <nav class="menubar" aria-label="Anwendungsmenü" data-i18n-aria-label="applicationMenu">
+      <details class="menu"><summary data-i18n="file">Datei</summary><div class="menu-popup"><button type="button" data-action="export" data-requires-result data-i18n="export" disabled>In Datei exportieren…</button><button type="button" data-action="reset" data-i18n="reset">Zurücksetzen</button></div></details>
+      <details class="menu"><summary data-i18n="view">Ansicht</summary><div class="menu-popup"><button type="button" data-action="general" data-requires-result data-i18n="general" disabled>Allgemein</button><button type="button" data-action="details" data-requires-result data-i18n="details" disabled>Details</button><button type="button" data-action="chain" data-requires-result data-i18n="chain" disabled>Zertifizierungspfad</button><button type="button" data-action="connection" data-requires-result data-i18n="connection" disabled>Verbindung</button></div></details>
+      <details class="menu"><summary data-i18n="help">Hilfe</summary><div class="menu-popup"><button type="button" data-action="scope" data-i18n="helpScope">Was wird geprüft?</button><button type="button" data-action="validation" data-i18n="helpValidation">DV, OV und EV erklärt</button></div></details>
+      <label for="language" data-i18n="language">Sprache</label><select id="language"></select>
+    </nav>
     <section class="intro"><div class="certificate-icon" aria-hidden="true"><span>▤</span><b>✹</b></div><div><h1 data-i18n="heading">Ein Blick hinter das Schloss.</h1><p data-i18n="intro">TLS-Zertifikate prüfen. Identität verstehen. Vertrauen überprüfen.</p></div></section>
     <form id="check-form"><label for="domain" data-i18n="domainLabel">Zertifikat von folgender Domain anzeigen:</label><div class="input-row"><span class="input-prefix" aria-hidden="true">https://</span><input id="domain" name="domain" type="text" placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="domain-hint"><button id="check-button" type="submit" data-i18n="check">Prüfen</button></div><div id="domain-hint" class="hint" data-i18n="hint">Öffentliche Domain · Port 443 · Keine Installation erforderlich</div></form>
     <div id="message" class="message" role="status" aria-live="polite" hidden></div>
@@ -19,5 +24,10 @@
     </div>
     <footer class="window-footer"><span id="status">Bereit</span><button id="reset" type="button" data-i18n="reset">Zurücksetzen</button></footer>
   </main>
+  <dialog id="help-dialog" aria-labelledby="help-title" class="help-dialog">
+    <div class="titlebar"><span id="help-title"></span></div>
+    <div id="help-content" class="help-content"></div>
+    <form method="dialog" class="dialog-footer"><button type="submit" data-i18n="close" autofocus>Schließen</button></form>
+  </dialog>
   <div class="desktop-footer"><span>▣ TLS INSPECTOR</span><span data-i18n="footer">Eine klassische Ansicht für moderne Verbindungen.</span></div>
 </body></html>
