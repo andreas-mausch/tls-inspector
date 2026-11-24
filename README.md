@@ -17,6 +17,8 @@ Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browse
 
 ## Funktionen
 
+- Die Statuszeile zeigt nach Abschluss die serverseitige Prüfdauer in gerundeten Millisekunden, auch bei API-Fehlern. Gemessen wird mit einer monotonen Uhr vom Beginn der Eingabevalidierung bis zum Ergebnis einschließlich DNS, TLS und Zertifikatsauswertung; Browser-Netzwerkzeit und Antwortübertragung gehören nicht dazu. Abgewiesene Anfragen am Rate-/Parallelitätslimit und reine Browser-Netzwerkfehler haben keine Prüfdauer.
+
 - Domainnamen mit optionalem Port (1–65535) als Eingabe, z. B. `tls-v1-1.badssl.com:1011`. Standard ist Port 443. Eingefügte HTTP-/HTTPS-URLs werden sofort auf Hostname und expliziten Port reduziert; Pfad, Query und Fragment werden ignoriert. Ohne expliziten Port gilt auch bei HTTP-URLs 443. Zugangsdaten und IP-Literale werden nicht automatisch übernommen. Die API akzeptiert `domain:port`, keine URLs; es werden ausschließlich TLS-Handshakes gesendet.
 - TLS-Handshake mit SNI und Hostnamenprüfung, lokale Vertrauensprüfung, Laufzeit und Resttage
 - Zertifikatskette, Subject, Issuer, SANs, Seriennummer, Signatur- und Schlüsselalgorithmus

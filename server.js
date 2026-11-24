@@ -80,8 +80,12 @@ const server = http.createServer(async (req, res) => {
     rates.set(ip, rate);
     if (active >= 8 || rate.count > 20) { res.writeHead(429); res.end(JSON.stringify({ error: { code: 'RATE_LIMITED' } })); return; }
     active++;
-    try { res.end(JSON.stringify(await inspect(normalizeTarget(url.searchParams.get('domain'))))); }
-    catch (error) { res.writeHead(400); res.end(JSON.stringify({ error: { code: error instanceof InspectionError ? error.code : 'CHECK_FAILED' }, ...(error.partial ? { partial: error.partial } : {}) })); }
+    const started = performance.now();
+    try {
+      const result = await inspect(normalizeTarget(url.searchParams.get('domain')));
+      res.end(JSON.stringify({ ...result, durationMs: performance.now() - started }));
+    }
+    catch (error) { res.writeHead(400); res.end(JSON.stringify({ error: { code: error instanceof InspectionError ? error.code : 'CHECK_FAILED' }, durationMs: performance.now() - started, ...(error.partial ? { partial: error.partial } : {}) })); }
     finally { active--; }
     return;
   }

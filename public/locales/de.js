@@ -1,4 +1,5 @@
 export default {
+  inspectionDuration: 'Prüfdauer: {milliseconds} ms',
   localTrustAnchor: 'Lokaler Vertrauensanker',
   rootVariantTransition: 'Gleiche CA · gleicher Schlüssel',
   rootVariantNotice: 'Selbstsignierte, lokal vertraute Variante derselben CA. Sie kann das vorhergehende untergeordnete Zertifikat verifizieren; sie ist nicht der Aussteller der cross-signierten Variante. Der intern verwendete Validierungspfad bleibt unbekannt.',

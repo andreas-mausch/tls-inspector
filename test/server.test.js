@@ -17,7 +17,9 @@ test('serves locale modules and returns language-neutral API errors', async t =>
   }
   const response = await fetch(`${base}/api/check?domain=https://example.com`);
   assert.equal(response.status, 400);
-  assert.deepEqual(await response.json(), { error: { code: 'INVALID_DOMAIN' } });
+  const data = await response.json();
+  assert.deepEqual(data.error, { code: 'INVALID_DOMAIN' });
+  assert.ok(Number.isFinite(data.durationMs) && data.durationMs >= 0);
   const favicon = await fetch(`${base}/favicon.svg`);
   assert.equal(favicon.status, 200);
   assert.equal(favicon.headers.get('content-type'), 'image/svg+xml');

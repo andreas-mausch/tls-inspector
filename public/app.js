@@ -22,6 +22,7 @@ let expandedSections = defaultSections();
 let currentTab = 'general';
 let request = null;
 let errorCode = null;
+let durationMs = null;
 let helpTopic = null;
 const t = (key, params) => translate(locale, key, params);
 const escape = value => String(value ?? '–').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -48,6 +49,7 @@ function renderState() {
     domain: result.domain, certificates: t('certificateCount', { count: result.certificates.length }),
     time: new Intl.DateTimeFormat(locales[locale].format, { timeStyle: 'medium' }).format(new Date(result.checkedAt))
   }) : t('ready');
+  if (!request && durationMs !== null) $('#status').textContent += ` · ${t('inspectionDuration', { milliseconds: new Intl.NumberFormat(locales[locale].format, { maximumFractionDigits: 0 }).format(durationMs) })}`;
 }
 
 function applyLocale() {
@@ -293,10 +295,12 @@ function render() {
 $('#check-form').addEventListener('submit', async event => {
   event.preventDefault(); request?.abort();
   const controller = new AbortController(); request = controller;
-  result = null; errorCode = null; switchTab('general'); renderState();
+  result = null; errorCode = null; durationMs = null; switchTab('general'); renderState();
   try {
     const response = await fetch(`/api/check?domain=${encodeURIComponent($('#domain').value.trim())}`, { signal: controller.signal });
     const data = await response.json();
+    if (request !== controller) return;
+    durationMs = typeof data.durationMs === 'number' && Number.isFinite(data.durationMs) && data.durationMs >= 0 ? data.durationMs : null;
     if (!response.ok) {
       const code = data.error?.code;
       // Never display untrusted server text or use arbitrary translation keys.
@@ -316,6 +320,7 @@ function exportCertificate() {
   const link = document.createElement('a'); link.href = url; link.download = `${result.domain}-${selectedCertificate + 1}.pem`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function resetInspection() {
+  durationMs = null;
   request?.abort(); request = null; result = null; errorCode = null; selectedCertificate = 0; expandedSections = defaultSections();
   $('#domain').value = ''; switchTab('general'); renderState(); $('#domain').focus();
 }

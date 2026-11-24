@@ -35,7 +35,7 @@ try {
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     let checks = 0;
     let response = width === 320 ? { ...fixture, connection: { ...fixture.connection, address: '2606:4700:4700::1111', family: 'IPv6' } } : fixture;
-    await page.route('**/api/check?*', route => { checks++; return route.fulfill({ status: response.error ? 400 : 200, json: response }); });
+    await page.route('**/api/check?*', route => { checks++; return route.fulfill({ status: response.error ? 400 : 200, json: { ...response, durationMs: 1240 } }); });
     await page.goto(base);
     await page.waitForFunction(() => document.activeElement?.id === 'domain');
     const scaling = await page.evaluate(() => ({
@@ -57,6 +57,7 @@ try {
     assert.equal(checks, 0, 'Pasting must not send a request');
     await page.locator('#check-button').click();
     await page.locator('.summary-heading').waitFor();
+    await page.waitForFunction(() => /1[,.]240 ms/.test(document.querySelector('#status').textContent));
     assert.match(await page.locator('.summary-heading h2').innerText(), /durchgeführten Prüfungen|performed checks/);
     assert.match(await page.locator('.check-card.not-checked').innerText(), /Nicht geprüft|Not checked/);
     assert.equal(await page.locator('.check-card.not-checked.passed').count(), 0);
@@ -189,6 +190,7 @@ try {
     await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
     await page.locator('#message.error').waitFor();
     assert.match(await page.locator('#message').innerText(), /abgebrochen|reset/);
+    assert.match(await page.locator('#status').innerText(), /1[,.]240 ms/);
     await page.locator('#reset').click();
     response = { error: { code: 'TLS_DH_TOO_SMALL' }, partial: {
       domain: 'example.com', checkedAt: fixture.checkedAt, certificates: [],

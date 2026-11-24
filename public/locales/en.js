@@ -1,4 +1,5 @@
 export default {
+  inspectionDuration: 'Inspection duration: {milliseconds} ms',
   localTrustAnchor: 'Local trust anchor',
   rootVariantTransition: 'Same CA · same key',
   rootVariantNotice: 'Self-signed, locally trusted variant of the same CA. It can verify the preceding subordinate certificate; it is not the issuer of the cross-signed variant. The internally used validation path remains unknown.',
