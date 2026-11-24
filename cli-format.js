@@ -60,7 +60,11 @@ export function formatReport(result, { lang = 'de', color = false, width = 80, v
   }
   if (c.authorized && result.validatedChain?.length) {
     section(t('Von OpenSSL validierter Pfad', 'OpenSSL-validated path'));
-    result.validatedChain.forEach((cert, index) => row(`${index + 1}`, cn(cert.subject)));
+    result.validatedChain.forEach((cert, index) => {
+      const invalid = cert.fingerprint256 && result.certificates?.some(item =>
+        item.fingerprint256 === cert.fingerprint256 && item.issues?.length);
+      row(`${index + 1}`, cn(cert.subject), invalid ? '31;1' : undefined);
+    });
   }
   section(t('Prüfumfang', 'Scope'));
   row('CA-Bundle', result.trustStore);

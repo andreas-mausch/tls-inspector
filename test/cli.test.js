@@ -77,3 +77,15 @@ test('CLI validity dates include localized relative distances', () => {
   assert.match(english, /Valid from:.*\(2 years ago\)/);
   assert.match(english, /Valid until:.*\(in 2 years\)/);
 });
+
+test('validated path highlights certificates with findings by exact fingerprint', () => {
+  const result = { domain: 'wrong.host.badssl.com', connection: { authorized: true, hostnameMatches: false },
+    certificates: [{ subject: 'CN=*.badssl.com', fingerprint256: 'leaf', issues: ['HOSTNAME_MISMATCH'],
+      validFrom: '2026-01-01', validTo: '2027-01-01' }],
+    validatedChain: [{ subject: 'CN=*.badssl.com', fingerprint256: 'leaf' },
+      { subject: 'CN=*.badssl.com', fingerprint256: 'different' }] };
+  const path = formatReport(result, { color: true }).split('Von OpenSSL validierter Pfad')[1];
+  assert.match(path, /\x1b\[31;1m  1: \*\.badssl.com\x1b\[0m/);
+  assert.doesNotMatch(path, /\x1b\[31;1m  2:/);
+  assert.ok(!formatReport(result).includes('\x1b'));
+});
