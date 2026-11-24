@@ -183,6 +183,15 @@ textarea { width: 100%; min-height: 8.125rem; resize: vertical; padding: 0.625re
 .chain-preview { background: var(--paper); border: 1px solid #b5b1a7; padding: 1rem; min-width: 0; }
 .chain-preview h3 { font-size: 0.9375rem; margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
 .preview-role { color: var(--muted); font-size: 0.6875rem; margin: 0.375rem 0 0.625rem; }
+.certificate-role-badge,
+.affected-certificates button span.certificate-role-badge {
+  display: inline-block; background: #595750; color: #fff;
+  padding: 0.1875rem 0.4375rem; font-size: 0.6875rem; font-weight: bold;
+  line-height: 1.5; margin: 0; max-width: 100%; overflow-wrap: anywhere;
+}
+.certificate-role-badge[data-role="serverCertificate"] { background: #174a70; }
+.certificate-role-badge[data-role="intermediateCertificate"] { background: #634278; }
+.certificate-role-badge[data-role="rootCertificate"] { background: #486126; }
 .chain-preview .data-rows > div { display: block; padding: 0.5625rem 0; }
 .chain-preview dd { font-size: 0.75rem; margin-top: 0.25rem; }
 #view-certificate { margin-top: 0.75rem; width: 100%; }

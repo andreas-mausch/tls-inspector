@@ -140,6 +140,9 @@ try {
     await page.locator('[data-certificate="0"]').click();
     await page.locator('[data-certificate="1"]').click();
     assert.match(await page.locator('#chain-preview .preview-role').innerText(), /Intermediate/);
+    const roleColors = await page.locator('.chain-node .certificate-role-badge').evaluateAll(badges => badges.map(badge => getComputedStyle(badge).backgroundColor));
+    assert.equal(new Set(roleColors).size, 3, 'Certificate roles have distinct colors');
+    assert.equal(await page.locator('#chain-preview .certificate-role-badge').evaluate(badge => getComputedStyle(badge).backgroundColor), roleColors[1]);
     await page.locator('[data-certificate="0"]').click();
     assert.equal(await page.locator('#chain-preview .certificate-problems').count(), 0, 'Do not blame leaf for untrusted root');
     assert.equal(await page.locator('#chain-preview .certificate-neutral-note').count(), 1);
