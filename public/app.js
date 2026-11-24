@@ -249,6 +249,7 @@ function render() {
       <article class="info-card validity-card"><h3>${text('temporal')}</h3><p class="card-value ${result.validity.daysRemaining <= 14 ? 'expiring' : ''}">${escape(lifetime)}</p><dl class="date-range"><div><dt>${text('validFrom')}</dt><dd>${escape(date(cert.validFrom))}</dd></div><div><dt>${text('validTo')}</dt><dd>${escape(date(cert.validTo))}</dd></div></dl></article>
       <article class="info-card"><h3>${text('validation')}</h3>${validationPresentation(cert.validation.type)}<p class="card-meta">${cert.validation.evidence ? text('evidence', { oid: cert.validation.evidence }) : text('noEvidence')}</p></article>
     </div><ul class="check-grid">${checks.map(([key, passed, reason]) => `<li class="check-card ${passed ? 'passed' : 'failed'}"><span class="check-symbol" aria-hidden="true">${passed ? '✓' : '!'}</span><div><strong>${text(key)}</strong><span>${passed ? text(key === 'trust' ? 'chainTrusted' : key === 'temporal' ? 'valid' : 'yes') : escape(reason)}</span></div></li>`).join('')}</ul>${affectedCertificateSummary()}<p class="notice">${text('notice')}</p>`;
+  $('#panel-general .check-grid').insertAdjacentHTML('beforeend', `<li class="check-card not-checked"><span class="check-symbol" aria-hidden="true">–</span><div><strong>${text('revocationStatus')}</strong><span>${text('notChecked')}</span></div></li>`);
   $('#panel-general').querySelectorAll('[data-open-problem]').forEach(button => button.addEventListener('click', () => {
     selectCertificate(Number(button.dataset.openProblem)); switchTab('chain', true);
   }));

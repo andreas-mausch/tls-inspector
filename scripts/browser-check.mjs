@@ -57,6 +57,9 @@ try {
     assert.equal(checks, 0, 'Pasting must not send a request');
     await page.locator('#check-button').click();
     await page.locator('.summary-heading').waitFor();
+    assert.match(await page.locator('.summary-heading h2').innerText(), /durchgeführten Prüfungen|performed checks/);
+    assert.match(await page.locator('.check-card.not-checked').innerText(), /Nicht geprüft|Not checked/);
+    assert.equal(await page.locator('.check-card.not-checked.passed').count(), 0);
     const resultBadge = await page.locator('#panel-general [data-validation="DV"]').evaluate(element => ({
       color: getComputedStyle(element).backgroundColor,
       fontSize: getComputedStyle(element).fontSize,
