@@ -26,6 +26,7 @@ Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browse
 - Kompakte Desktop-Übersicht mit Identitäts-, Laufzeit- und Validierungskarten sowie separaten Prüfstatus-Anzeigen. Details sind nach Identität, Kryptografie, Richtlinien, Fingerabdrücken und Originalzertifikat gegliedert und gezielt aufklappbar. Alle technischen Originalwerte bleiben erhalten.
 - Die Kette wird ausschließlich im Zertifizierungspfad dargestellt. Auswahl zeigt dort eine Vorschau, ohne den Tab zu wechseln. „Zertifikatsdetails öffnen“ führt zu den vollständigen Details mit Name, Rolle und Position; ein CA-Zertifikat wird nicht allein aufgrund seiner Position als Root bezeichnet.
 - Der Verbindungs-Tab trennt TLS-/ALPN-Kennzahlen, Zieladresse und Kryptografie. Mobile: randfüllendes Fenster, kompakter Kopfbereich nach der Prüfung, kurze Tab-Beschriftungen, größere Touch-Ziele und umbrechende technische Werte statt gequetschter Desktop-Tabellen.
+- Schriftgrößen, Abstände und Layoutmaße verwenden `rem` statt CSS-Zoom. Ab 900 Pixeln erhöht eine gemeinsame Basisgröße die Darstellung um 15 %. Die prozentuale Basis berücksichtigt die Browser-Schriftgrößeneinstellung; feine Win2000-Rahmen bleiben 1–2 Pixel breit.
 - Funktionale Menüs: Datei (PEM-Export des ausgewählten Zertifikats, Zurücksetzen), Ansicht (Tabs), Hilfe (Prüfumfang und DV/OV/EV). Ohne Prüfergebnis sind Export und Ansichtsaktionen deaktiviert. Native Menü-Disclosures und modale Hilfedialoge unterstützen Tastaturbedienung und Escape.
 
 ## Übersetzungen / Internationalisierung

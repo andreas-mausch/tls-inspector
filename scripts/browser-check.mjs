@@ -36,6 +36,14 @@ try {
     const response = width === 320 ? { ...fixture, connection: { ...fixture.connection, address: '2606:4700:4700::1111', family: 'IPv6' } } : fixture;
     await page.route('**/api/check?*', route => { checks++; return route.fulfill({ json: response }); });
     await page.goto(base);
+    const scaling = await page.evaluate(() => ({
+      zoom: getComputedStyle(document.querySelector('.window')).zoom,
+      rootSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
+      tabBorder: getComputedStyle(document.querySelector('.tab')).borderRightWidth
+    }));
+    assert.equal(scaling.zoom, '1', 'Use relative layout units, not CSS zoom');
+    assert.ok(Math.abs(scaling.rootSize - (width >= 900 ? 18.4 : 16)) < 0.01, 'Responsive base font size');
+    assert.equal(scaling.tabBorder, '1px', 'Keep classic tab edges pixel-crisp');
     await page.locator('#language').selectOption(locale);
     await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
     await page.locator('.summary-heading').waitFor();
