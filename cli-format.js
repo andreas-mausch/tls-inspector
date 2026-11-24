@@ -40,6 +40,7 @@ export function formatReport(result, { lang = 'de', color = false, width = 80, v
     add(heading, cert.issues?.length ? '31;1' : outsideValidatedPath(cert, result) ? '90' : '1');
     row('CN', cn(cert.subject));
     row('SAN', cert.subjectAltName);
+    row(t('Seriennummer', 'Serial number'), cert.serialNumber);
     if (cert.issues?.length) row(t('Befunde', 'Findings'), cert.issues.join(', '), '31;1');
     row(t('Herkunft', 'Source'), cert.source === 'server' ? t('Vom Server gesendet', 'Sent by the server') : t('Lokal ergänzt · Truststore', 'Added locally · Trust store'));
     if (outsideValidatedPath(cert, result)) row(t('Pfad', 'Path'), t('Nicht im validierten Pfad', 'Not in the validated path'));
@@ -52,7 +53,6 @@ export function formatReport(result, { lang = 'de', color = false, width = 80, v
     if (cert.source === 'server' && cert.selfSigned && cert.ca) row('Truststore', cert.inTrustStore ? t('Enthalten', 'Present') : t('Nicht enthalten', 'Not present'));
     if (verbose) {
       row('Subject', cert.subject);
-      row(t('Seriennummer', 'Serial number'), cert.serialNumber);
       row('SHA-256', cert.fingerprint256);
       row('EKU', cert.keyUsage?.join(', '));
       row('Policies', cert.validation?.policies?.join(', '));

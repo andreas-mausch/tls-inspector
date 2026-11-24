@@ -52,7 +52,7 @@ test('CLI puts red failure reasons on line two and always shows CN and SAN', () 
     domain: 'wrong.host.badssl.com',
     connection: { authorized: true, hostnameMatches: false, protocol: 'TLSv1.2' },
     validity: { validNow: false },
-    certificates: [{ subject: 'CN=*.badssl.com', subjectAltName: 'DNS:*.badssl.com, DNS:badssl.com',
+    certificates: [{ subject: 'CN=*.badssl.com', subjectAltName: 'DNS:*.badssl.com, DNS:badssl.com', serialNumber: '0123ABCD',
       validFrom: '2020-01-01', validTo: '2021-01-01', issues: ['HOSTNAME_MISMATCH', 'EXPIRED'] }]
   };
   const report = formatReport(result, { color: true });
@@ -61,6 +61,8 @@ test('CLI puts red failure reasons on line two and always shows CN and SAN', () 
   assert.match(lines[1], /\x1b\[31;1m.*HOSTNAME_MISMATCH/);
   assert.match(report, /CN: \*\.badssl.com/);
   assert.match(report, /SAN: DNS:\*\.badssl.com, DNS:badssl.com/);
+  assert.match(report, /Seriennummer: 0123ABCD/);
+  assert.match(formatReport(result, { lang: 'en' }), /Serial number: 0123ABCD/);
   assert.match(report, /\x1b\[31;1m  Befunde: HOSTNAME_MISMATCH, EXPIRED/);
   assert.match(report, /\x1b\[31;1m  Gültig bis:/);
   assert.ok(report.indexOf('Verbindung') > report.indexOf('Zertifikatskette'));
