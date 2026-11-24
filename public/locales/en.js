@@ -1,4 +1,5 @@
 export default {
+  outsideValidatedPath: 'Not in the validated path',
   exportServerChain: 'Export captured server chain…',
   serverChainTitle: 'Server-sent chain',
   serverChainNote: 'Captured directly from the same TLS connection, in sent order and without local additions.',

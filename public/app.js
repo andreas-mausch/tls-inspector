@@ -4,6 +4,7 @@ import { certificateDate } from './dates.js';
 import { keyExchangeProperties, keyExchangeDescription } from './key-exchange.js';
 import { cipherProperties } from './cipher.js';
 import { serverChainPem } from './export.js';
+import { outsideValidatedPath } from './validation-path.js';
 
 const $ = selector => document.querySelector(selector);
 $('#domain').addEventListener('paste', event => {
@@ -279,6 +280,10 @@ function render() {
     const index = Number(button.dataset.certificate);
     button.querySelector('.chain-node small').innerHTML = roleBadge(result.certificates[index], index);
     const item = result.certificates[index];
+    if (outsideValidatedPath(item, result)) {
+      button.classList.add('outside-validated-path');
+      button.querySelector('.chain-node').insertAdjacentHTML('beforeend', `<span class="validation-path-note">${text('outsideValidatedPath')}</span>`);
+    }
     if (item.ca && item.selfSigned && item.source !== 'local' && typeof item.inTrustStore === 'boolean') {
       button.querySelector('.chain-node').insertAdjacentHTML('beforeend', `<span class="root-trust-badge" data-present="${item.inTrustStore}">${text(item.inTrustStore ? 'trustStorePresentBadge' : 'trustStoreAbsentBadge')}</span>`);
     }

@@ -1,4 +1,5 @@
 export default {
+  outsideValidatedPath: 'Nicht im validierten Pfad',
   exportServerChain: 'Erfasste Serverkette exportieren…',
   serverChainTitle: 'Vom Server gesendete Kette',
   serverChainNote: 'Direkt aus derselben TLS-Verbindung erfasst, in gesendeter Reihenfolge und ohne lokale Ergänzungen.',

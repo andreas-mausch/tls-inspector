@@ -24,7 +24,8 @@ const fixture = {
 };
 const server = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: '0', HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'inherit'] });
 fixture.serverChain = { status: 'captured', leafMatches: true, certificates: fixture.certificates.slice(0, 2) };
-fixture.validatedChain = fixture.certificates;
+fixture.certificates[1].fingerprint256 = '12:'.repeat(31) + '12';
+fixture.validatedChain = fixture.certificates.map((cert, index) => index === 1 ? { ...cert, fingerprint256: '34:'.repeat(31) + '34' } : cert);
 let browser;
 try {
   const [chunk] = await once(server.stdout, 'data');
@@ -97,6 +98,10 @@ try {
     assert.deepEqual(positiveColors, checkColors, 'Use the same green palette for positive checks and exchange badges');
     assert.match(await page.locator('#panel-connection').innerText(), /Schlüsselaushandlung|Key exchange/);
     await page.locator('#tab-chain').click();
+    assert.equal(await page.locator('.outside-validated-path').count(), 1);
+    assert.match(await page.locator('.validation-path-note').innerText(), /Nicht im validierten Pfad|Not in the validated path/);
+    assert.equal(await page.locator('.outside-validated-path').isEnabled(), true, 'Entries outside the path remain selectable');
+    assert.equal(await page.locator('.outside-validated-path').evaluate(element => getComputedStyle(element).opacity), '1');
     await page.locator('.server-chain:not(.validated-chain) summary').click();
     await page.locator('.validated-chain summary').click();
     assert.match(await page.locator('.validated-chain').innerText(), /OpenSSL/);
@@ -193,6 +198,7 @@ try {
     await page.locator('#domain').fill('example.com'); await page.locator('#check-button').click();
     await page.locator('[data-open-problem="2"]').waitFor();
     assert.equal(await page.locator('[data-open-problem]').count(), 1, 'Only the root is affected');
+    assert.equal(await page.locator('.outside-validated-path').count(), 0, 'Do not label unused entries after failed validation');
     await page.locator('[data-open-problem="2"]').click();
     assert.equal(await page.locator('.root-trust-badge[data-present="false"]').count(), 1);
     assert.match(await page.locator('.root-trust-badge[data-present="false"]').innerText(), /Nicht im lokalen Truststore|Not in the local trust store/);
