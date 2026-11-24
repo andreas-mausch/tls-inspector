@@ -42,6 +42,28 @@ Browser-Tests: `npm ci`, `npx playwright install chromium`, `npm run test:browse
 
 ## Grenzen und Betrieb
 
+### Grenzen der Node.js-TLS-API und mögliche Weiterentwicklung
+
+Node.js bleibt für den Webserver und einfache TLS-Prüfungen geeignet. Für eine tiefere Diagnose begrenzt die derzeit verwendete TLS-API jedoch die verfügbaren Informationen:
+
+- `getPeerCertificate(true)` liefert nicht zuverlässig den vollständigen, tatsächlich verwendeten Validierungspfad. Die angezeigte Kette ist deshalb nicht zwingend identisch mit dem von OpenSSL validierten Pfad.
+- Die Herkunft einzelner Zertifikate (vom Server gesendet oder aus dem lokalen Truststore ergänzt) wird nicht zuverlässig ausgewiesen. Die Anzeige darf daher nicht pauschal als ausschließlich vom Server gelieferte Kette bezeichnet werden.
+- Bei einem abgelehnten Handshake fehlen häufig ausgehandelte TLS-Version, Cipher Suite und Schlüsselaushandlungsparameter. Ein Fehlercode allein belegt nicht die konkret vom Server angebotene Version oder DH-Bitanzahl.
+- Die bisherige Umsetzung prüft keine Sperrung über OCSP/CRLs. Bestandene Domain-, Laufzeit- und Vertrauensprüfungen sind daher keine umfassende Gültigkeits- oder Sicherheitsgarantie; der Sperrstatus bleibt ausdrücklich „Nicht geprüft“.
+
+Cross-signierte CA-Zertifikate können in der betrachteten Kette als Intermediate dienen, obwohl ihr Name „Root CA“ enthält. Ein fehlender angezeigter Root bedeutet nicht automatisch einen Vertrauensfehler: Die Validierung kann einen lokal bekannten Vertrauensanker verwenden. Ein Zertifikat allein anhand des Ausstellernamens an die Anzeige anzuhängen wäre jedoch nicht ausreichend.
+
+Mögliche Weiterentwicklung: Node.js als Webserver beibehalten und den Inspektionskern gezielt um einen separaten OpenSSL-Prozess erweitern. Vor einer Umsetzung muss geprüft werden, welche Informationen die eingesetzte OpenSSL-Version zuverlässig und auswertbar liefert. OpenSSL wird bereits zum Lesen von Zertifikatsdetails verwendet; daraus folgt noch keine vollständige Handshake- oder Pfadanalyse.
+
+Ziele einer solchen Erweiterung:
+
+- Serverkette separat erfassen und Herkunft eindeutig belegen.
+- Tatsächlich verwendeten Validierungspfad und lokalen Vertrauensanker nachvollziehen; ergänzte Zertifikate sichtbar von der Serverkette trennen.
+- Verfügbare Handshake-Nachrichten für präzisere Fehlerdiagnosen auswerten. Nicht jeder Server liefert bei einem Abbruch eine Versionsangabe; eine gewählte Version beschreibt nicht alle unterstützten Versionen.
+- OCSP-/CRL-Prüfungen als gesonderte Funktion untersuchen, einschließlich eigener Netzwerklimits und SSRF-Schutz für Zertifikats-URLs.
+
+Dies ist eine dokumentierte Entwicklungsrichtung, keine bereits implementierte Funktion. OpenSSL allein garantiert weder Herkunftsangaben noch den vollständigen Validierungspfad. DNS-Pinning, Sperren privater/reservierter Ziele, Zeit- und Anfragelimits sowie die Mindestversion TLS 1.2 sollen erhalten bleiben.
+
 Öffentliche IPv4- und IPv6-Domains auf einem frei wählbaren Port (Standard 443). A- und AAAA-Einträge werden parallel aufgelöst, geprüft und für den TLS-Verbindungsaufbau festgesetzt (Schutz vor DNS-Rebinding). Node.js verwendet Happy Eyeballs mit einem Familien-Fallback nach 250 ms und einem Gesamt-Verbindungslimit von 8 Sekunden. Fehlt eine Adressfamilie, kann die andere verwendet werden. Es wird ein erreichbarer Verbindungsweg geprüft, nicht jedes IPv4-/IPv6-Ziel separat; unterschiedliche Zertifikate pro Ziel werden daher nicht vollständig erfasst. Die verwendete Adresse und Familie stehen im Verbindungs-Tab und in `connection.address` / `connection.family`.
 
 Es wird mindestens TLS 1.2 verlangt. Bei einem fehlgeschlagenen Handshake zeigt „Verbindung“ bekannte Endpunktdaten und die Fehlerursache; nicht ausgehandelte Werte bleiben nicht verfügbar. Beliebige Zielports erhöhen das Missbrauchsrisiko als Portscanner: Bei öffentlichem Betrieb zusätzlich Port-Allowlist/Egress-Regeln und strenge Zugriffslimits vorsehen.
