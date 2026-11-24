@@ -1,13 +1,13 @@
 # TLS Inspector
 
-Deutschsprachige Website mit Windows-2000-Look: Allgemein, Details, Zertifizierungspfad und Verbindung. Echte serverseitige TLS-Prüfung, keine Beispieldaten.
+Website auf Deutsch und Englisch mit Windows-2000-Look: Allgemein, Details, Zertifizierungspfad und Verbindung. Echte serverseitige TLS-Prüfung, keine Beispieldaten.
 
 ## Start
 
 Voraussetzungen: Node.js ≥ 22 und `openssl` im PATH. Keine npm-Abhängigkeiten.
 
 ```sh
-cd /tmp/opencode/tls-inspector
+cd ~/Desktop/tls-inspector
 npm start
 ```
 
@@ -21,6 +21,14 @@ npm start
 - DV/OV/EV anhand der standardisierten CA/Browser-Forum-Policy-OIDs; sonst ausdrücklich „Unbekannt“ (auch für nicht zugeordnete herstellerspezifische EV-Policies)
 - TLS-Version, Cipher, ALPN, temporärer Schlüssel und Zieladresse
 - Tastaturbedienbare Tabs, responsive Darstellung, Lade- und Fehlerzustände
+
+## Übersetzungen / Internationalisierung
+
+- Sprachwahl in der Menüleiste; Präferenz in `localStorage` unter `tls-inspector.locale`. Ohne gespeicherte Präferenz wird `navigator.languages` ausgewertet, einschließlich regionaler Tags (z. B. `de-AT`). Nicht unterstützte Sprachen fallen auf Englisch zurück. Blockierter Browser-Speicher beeinträchtigt die Sprachwahl nicht.
+- Texte stehen in `public/locales/de.js` und `public/locales/en.js`, mit stabilen Schlüsseln und benannten Platzhaltern. `public/i18n.js` enthält Registrierung, Fallback und `Intl.PluralRules`. Datums-, Zeit- und Pluralformatierung erfolgt mit `Intl`.
+- Neue Sprache: eine Locale-Datei mit denselben Schlüsseln anlegen, in `public/i18n.js` importieren und in `locales` mit eigenem Sprachnamen und Format-Locale registrieren. Dropdown und erlaubte statische Server-Routen werden daraus automatisch erzeugt. `npm test` prüft Schlüssel und Platzhalter aller registrierten Sprachen.
+- Statische HTML-Texte nutzen `data-i18n`, zugängliche Labels `data-i18n-aria-label`. Übersetzungen sind reiner Text, kein HTML; dynamische Werte werden beim HTML-Rendering escaped. Sprachwechsel erhält Ergebnis, Domain, aktiven Tab und ausgewähltes Detailfeld, ohne erneute TLS-Anfrage.
+- API-Daten sind sprachneutral: Fehler als `{ "error": { "code": "INVALID_DOMAIN" } }`, Validierungstypen `DV`, `OV`, `EV`, `UNKNOWN`, `NA`, fehlende Werte `null`. Einschränkungen werden als stabile Schlüssel geliefert. Subject, Issuer, OIDs, OpenSSL-Ausgabe und technische TLS-Fehler bleiben originalgetreu und werden nicht übersetzt. Dies ersetzt das ursprüngliche API-Format mit deutschen Beschreibungstexten.
 
 ## Grenzen und Betrieb
 

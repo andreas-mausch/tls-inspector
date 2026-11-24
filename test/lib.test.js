@@ -17,6 +17,6 @@ test('DV, OV und EV nur anhand eindeutiger Policy-OIDs', () => {
   assert.equal(classifyPolicies('Policy: 2.23.140.1.2.1').type, 'DV');
   assert.equal(classifyPolicies('Policy: 2.23.140.1.2.2').type, 'OV');
   assert.equal(classifyPolicies('Policy: 2.23.140.1.1\nPolicy: 2.23.140.1.2.2').type, 'EV');
-  assert.equal(classifyPolicies('Subject: O=Example Inc\nPolicy: 1.2.3.4').type, 'Unbekannt');
-  assert.equal(classifyPolicies('Policy: 2.23.140.1.2.10').type, 'Unbekannt');
+  assert.equal(classifyPolicies('Subject: O=Example Inc\nPolicy: 1.2.3.4').type, 'UNKNOWN');
+  assert.equal(classifyPolicies('Policy: 2.23.140.1.2.10').type, 'UNKNOWN');
 });
