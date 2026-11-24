@@ -66,3 +66,14 @@ test('CLI puts red failure reasons on line two and always shows CN and SAN', () 
   assert.ok(report.indexOf('Verbindung') > report.indexOf('Zertifikatskette'));
   assert.ok(!formatReport(result).includes('\x1b'));
 });
+
+test('CLI validity dates include localized relative distances', () => {
+  const result = { domain: 'example.com', checkedAt: '2026-01-15T12:00:00Z',
+    certificates: [{ subject: 'CN=example.com', validFrom: '2024-01-15T12:00:00Z', validTo: '2028-01-15T12:00:00Z' }] };
+  const german = formatReport(result);
+  assert.match(german, /Gültig von:.*\(vor 2 Jahren\)/);
+  assert.match(german, /Gültig bis:.*\(in 2 Jahren\)/);
+  const english = formatReport(result, { lang: 'en' });
+  assert.match(english, /Valid from:.*\(2 years ago\)/);
+  assert.match(english, /Valid until:.*\(in 2 years\)/);
+});

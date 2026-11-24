@@ -1,4 +1,5 @@
 import { outsideValidatedPath } from './public/validation-path.js';
+import { certificateDate } from './public/dates.js';
 
 // Untrusted certificate fields must never emit terminal control sequences.
 export const terminalText = value => String(value ?? '—').replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
@@ -17,6 +18,7 @@ export function formatReport(result, { lang = 'de', color = false, width = 80, v
   const section = title => { add(''); lines.push(paint(terminalText(title), '1;36')); };
   const row = (label, value, code) => add(`  ${label}: ${terminalText(value)}`, code);
   const c = result.connection || {};
+  const now = result.checkedAt ? Date.parse(result.checkedAt) : Date.now();
   add(`TLS INSPECTOR  ·  ${result.domain}:${c.port || 443}`);
   const passed = c.authorized && c.hostnameMatches && result.validity?.validNow;
   const reasons = [...new Set([
@@ -42,8 +44,8 @@ export function formatReport(result, { lang = 'de', color = false, width = 80, v
     row(t('Herkunft', 'Source'), cert.source === 'server' ? t('Vom Server gesendet', 'Sent by the server') : t('Lokal ergänzt · Truststore', 'Added locally · Trust store'));
     if (outsideValidatedPath(cert, result)) row(t('Pfad', 'Path'), t('Nicht im validierten Pfad', 'Not in the validated path'));
     row(t('Aussteller', 'Issuer'), cn(cert.issuer));
-    row(t('Gültig von', 'Valid from'), new Date(cert.validFrom).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB'), cert.issues?.includes('NOT_YET_VALID') ? '31;1' : undefined);
-    row(t('Gültig bis', 'Valid until'), new Date(cert.validTo).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB'), cert.issues?.includes('EXPIRED') ? '31;1' : undefined);
+    row(t('Gültig von', 'Valid from'), certificateDate(cert.validFrom, lang === 'de' ? 'de-DE' : 'en-GB', now), cert.issues?.includes('NOT_YET_VALID') ? '31;1' : undefined);
+    row(t('Gültig bis', 'Valid until'), certificateDate(cert.validTo, lang === 'de' ? 'de-DE' : 'en-GB', now), cert.issues?.includes('EXPIRED') ? '31;1' : undefined);
     row(t('Signatur', 'Signature'), cert.signatureAlgorithm);
     row(t('Schlüssel', 'Key'), [cert.publicKey?.type, cert.publicKey?.details?.namedCurve || cert.publicKey?.details?.modulusLength].filter(Boolean).join(' · '));
     if (index === 0) row(t('Validierungstyp', 'Validation type'), cert.validation?.type);
