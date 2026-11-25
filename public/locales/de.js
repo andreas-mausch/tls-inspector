@@ -63,7 +63,7 @@ export default {
   policyGroup: 'Verwendung & Richtlinien', policyHint: 'Validierungstyp, Schlüsselverwendung und Policy-OIDs',
   fingerprintGroup: 'Fingerabdrücke', fingerprintHint: 'SHA-256, SHA-512 und SHA-1 zur Identifikation',
   rawGroup: 'Originalzertifikat', rawHint: 'PEM-Export und vollständige OpenSSL-Ausgabe',
-  viewCertificate: 'Zertifikatsdetails öffnen', chainInstructions: 'Vom Server zum Aussteller. Wähle ein Zertifikat, um alle Details zu sehen. Problemhinweise stehen direkt am betroffenen Zertifikat.',
+  viewCertificate: 'Zertifikatsdetails öffnen', chainInstructions: 'Vom Server zum Aussteller. Wähle ein Zertifikat, um alle Details zu sehen.',
   endpointGroup: 'Verbindungsziel', connectionHint: 'Die tatsächlich ausgehandelten Parameter dieses TLS-Handshakes.',
   showChain: 'Kette anzeigen',
   daysExpired: { one: 'Seit {count} Tag abgelaufen', other: 'Seit {count} Tagen abgelaufen' },

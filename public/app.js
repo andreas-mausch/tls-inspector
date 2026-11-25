@@ -146,6 +146,12 @@ function selectCertificate(index) {
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', String(selected));
   });
+  const picker = $('#chain-picker');
+  if (picker) {
+    picker.value = String(index);
+    const cert = result.certificates[index];
+    $('#chain-picker-note').innerHTML = `${outsideValidatedPath(cert, result) ? `<span class="validation-path-note">${text('outsideValidatedPath')}</span>` : ''}${cert.source ? `<span class="certificate-source">${text(cert.source === 'local' && cert.selfSigned ? 'localTrustAnchor' : cert.source === 'local' ? 'chainSourceLocal' : 'chainSourceTLS')}</span>` : ''}${cert.issues?.length ? `<span class="certificate-issue-label">${cert.issues.map(code => escape(issueText(code))).join(' · ')}</span>` : ''}`;
+  }
 }
 
 function certificateRole(cert, index) {
@@ -249,7 +255,7 @@ function render() {
     ['trust', connection.authorized, trustReason()],
     ['temporal', result.validity.validNow, t('expired')]
   ];
-   $('#panel-general').innerHTML = `<div class="summary-heading ${good ? '' : 'warning'}"><span class="seal" aria-hidden="true">${good ? '✹' : '!'}</span><div><h2>${text(good ? 'validHeading' : 'invalidHeading')}</h2></div></div>
+   $('#panel-general').innerHTML = `<div class="summary-heading ${good ? '' : 'warning'}"><span class="seal" aria-hidden="true">${good ? '✹' : '×'}</span><div><h2>${text(good ? 'validHeading' : 'invalidHeading')}</h2></div></div>
     <div class="overview-grid">
       <article class="info-card"><h3>${text('issuedTo')}</h3><p class="card-value">${escape(commonName(cert.subject))}</p><p class="card-meta">${escape(cert.subject.match(/(?:^|\n)O=(.*)/)?.[1] || result.domain)}</p></article>
       <article class="info-card"><h3>${text('issuedBy')}</h3><p class="card-value">${escape(commonName(cert.issuer))}</p><p class="card-meta">${escape(cert.issuer.match(/(?:^|\n)O=(.*)/)?.[1] || '–')}</p></article>
@@ -296,7 +302,9 @@ function render() {
     }
   });
   if (result.certificates.some(cert => cert.source === 'local')) $('#panel-chain').insertAdjacentHTML('beforeend', `<p class="notice">${text('chainCompletionNote')}</p>`);
-  renderDetails();
+  $('#panel-chain .chain-workspace').insertAdjacentHTML('afterbegin', `<div class="chain-picker"><label for="chain-picker">${text('selectedCertificate')}</label><select id="chain-picker">${result.certificates.map((cert, index) => `<option value="${index}">${escape(`${index + 1} · ${commonName(cert.subject)} · ${certificateRole(cert, index)}`)}</option>`).join('')}</select><div id="chain-picker-note" aria-live="polite"></div></div>`);
+  $('#chain-picker').addEventListener('change', event => selectCertificate(Number(event.target.value)));
+  selectCertificate(selectedCertificate);
   const ipv6 = connection.family === 'IPv6' || connection.address.includes(':');
   const endpoint = `${ipv6 ? `[${connection.address}]` : connection.address}:${connection.port}`;
   $('#panel-connection').innerHTML = `<header class="panel-heading"><div><h2>${text('connectionHeading')}</h2><p class="panel-description">${text('connectionHint')}</p></div></header><div class="connection-hero"><div><span class="eyebrow">${text('protocol')}</span><strong>${escape(connection.protocol)}</strong></div><div><span class="eyebrow">${text('alpn')}</span><strong>${escape(connection.alpn || t('notNegotiated'))}</strong></div></div><div class="connection-groups"><section class="connection-section"><h3>${text('endpointGroup')}</h3>${dataRows([['sni', result.domain], ['address', endpoint, true], ['addressFamily', ipv6 ? 'IPv6' : 'IPv4'], ['checkedAt', date(result.checkedAt)]])}</section><section class="connection-section"><h3>${text('cryptoGroup')}</h3>${dataRows([['cipher', connection.cipher.standardName || connection.cipher.name, true], ['ephemeral', connection.ephemeralKey ? [connection.ephemeralKey.name || connection.ephemeralKey.type, connection.ephemeralKey.size ? `${connection.ephemeralKey.size} bit` : null].filter(Boolean).join(' · ') : t('none'), true]])}</section></div>`;
