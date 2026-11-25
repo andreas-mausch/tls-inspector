@@ -127,6 +127,16 @@ try {
     if (width <= 640) assert.equal(await page.locator('[data-section="identity"]').getAttribute('open'), null, 'Start mobile details compact');
     if (!(await page.locator('[data-section="identity"]').getAttribute('open') === '')) await page.locator('[data-section="identity"] > summary').click();
     await noOverflow('identity');
+    const identityLayout = await page.locator('.identity-columns > section').evaluateAll(sections => sections.map(section => {
+      const rect = section.getBoundingClientRect();
+      return { top: rect.top, left: rect.left, bottom: rect.bottom };
+    }));
+    if (width >= 900) {
+      assert.equal(identityLayout[0].top, identityLayout[1].top, 'Desktop subject and issuer share a row');
+      assert.ok(identityLayout[1].left > identityLayout[0].left, 'Use desktop space for two identity columns');
+    } else {
+      assert.ok(identityLayout[1].top >= identityLayout[0].bottom, 'Keep narrow identity layouts stacked');
+    }
     const chipStyle = element => {
       const style = getComputedStyle(element);
       return [style.fontFamily, style.fontSize, style.backgroundColor, style.borderTopColor, style.padding];
