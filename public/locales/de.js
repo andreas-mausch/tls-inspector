@@ -72,7 +72,7 @@ export default {
   applicationMenu: 'Anwendungsmenü', helpScope: 'Was wird geprüft?', helpValidation: 'DV, OV und EV erklärt', close: 'Schließen',
   scopeDescription: 'Der Prüfserver baut eine TLS-Verbindung zur Domain auf dem angegebenen Port auf (Standard: 443, mindestens TLS 1.2). Er prüft Domainname, Gültigkeit und Vertrauen gemäß seinem lokalen Truststore. Zertifikatsdetails und verfügbare Verbindungsdaten werden angezeigt.',
   validationHelpNote: 'DV, OV und EV beschreiben den Umfang der Identitätsprüfung durch den Aussteller, nicht die Stärke der Verschlüsselung oder die Seriosität einer Website. Die Zuordnung erfolgt anhand standardisierter Policy-OIDs. Fehlen diese, wird „Unbekannt“ angezeigt.',
-  title: 'Zertifikate · TLS Inspector', desktop: 'INTERNET-SICHERHEIT', certificates: 'Zertifikate',
+  title: 'TLS-Inspektor', desktop: 'INTERNET-SICHERHEIT', certificates: 'Zertifikate',
   file: 'Datei', view: 'Ansicht', help: 'Hilfe', language: 'Sprache',
   heading: 'Ein Blick hinter das Schloss.', intro: 'TLS-Zertifikate prüfen. Identität verstehen. Vertrauen überprüfen.',
   domainLabel: 'Domain eingeben oder HTTP-/HTTPS-URL einfügen:', check: 'Prüfen', checking: 'Prüft…',

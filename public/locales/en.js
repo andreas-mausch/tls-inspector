@@ -72,7 +72,7 @@ export default {
   applicationMenu: 'Application menu', helpScope: 'What is checked?', helpValidation: 'DV, OV and EV explained', close: 'Close',
   scopeDescription: 'The inspection server connects to the domain on the specified port (default: 443, TLS 1.2 or later). It checks the hostname, date validity and trust according to its local trust store. Certificate details and available connection data are displayed.',
   validationHelpNote: 'DV, OV and EV describe the extent of identity verification by the issuer, not encryption strength or website legitimacy. Classification uses standardized policy OIDs. Without these, the result is “Unknown”.',
-  title: 'Certificates · TLS Inspector', desktop: 'INTERNET SECURITY', certificates: 'Certificates',
+  title: 'TLS inspector', desktop: 'INTERNET SECURITY', certificates: 'Certificates',
   file: 'File', view: 'View', help: 'Help', language: 'Language',
   heading: 'A look behind the padlock.', intro: 'Inspect TLS certificates. Understand identity. Verify trust.',
   domainLabel: 'Enter a domain or paste an HTTP/HTTPS URL:', check: 'Inspect', checking: 'Inspecting…',
