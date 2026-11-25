@@ -203,7 +203,7 @@ function identityAttributes(subject) {
 }
 function identityContent(cert) {
   const names = (cert.subjectAltName || '').split(/, (?=(?:DNS|IP Address|URI|email):)/).filter(Boolean);
-  return `<div class="identity-columns"><section><h3>${text('subject')}</h3>${identityAttributes(cert.subject)}</section><section><h3>${text('issuer')}</h3>${identityAttributes(cert.issuer)}</section></div><div class="domain-names"><h3>${text('san')}</h3>${names.length ? `<ul>${names.map(name => `<li>${escape(name.replace(/^DNS:/, ''))}</li>`).join('')}</ul>` : `<p>${text('none')}</p>`}</div>`;
+  return `<div class="identity-columns"><section><h3>${text('subject')}</h3>${identityAttributes(cert.subject)}<div class="domain-names"><h3>${text('san')}</h3>${names.length ? `<ul>${names.map(name => `<li>${escape(name.replace(/^DNS:/, ''))}</li>`).join('')}</ul>` : `<p>${text('none')}</p>`}</div></section><section><h3>${text('issuer')}</h3>${identityAttributes(cert.issuer)}</section></div>`;
 }
 function renderDetails() {
   if (!$('#chain-preview')) return;

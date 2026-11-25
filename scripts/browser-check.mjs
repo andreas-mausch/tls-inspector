@@ -35,6 +35,9 @@ try {
   for (const width of [320, 390, 768, 1280]) for (const locale of ['de', 'en']) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, locale });
     const page = await context.newPage();
+    const selectCertificate = async index => width <= 640
+      ? page.locator('#chain-picker').selectOption(String(index))
+      : page.locator(`[data-certificate="${index}"]`).click();
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     let checks = 0;
     let response = width === 320 ? { ...fixture, connection: { ...fixture.connection, address: '2606:4700:4700::1111', family: 'IPv6' } } : fixture;
@@ -113,10 +116,10 @@ try {
     assert.equal(await readFile(await serverDownload.path(), 'utf8'), fixture.serverChain.certificates.map(cert => cert.pem).join(''));
     assert.equal(await page.locator('.root-trust-badge[data-present="true"]').count(), 0, 'Local trust anchors do not repeat membership as a badge');
     assert.equal(await page.locator('.chain-source-divider').count(), 1);
-    await page.locator('[data-certificate="2"]').click();
+    await selectCertificate(2);
     assert.equal(await page.locator('.root-trust-details').count(), 0, 'Do not repeat trust store membership in details');
     assert.match(await page.locator('#chain-preview > .certificate-source').innerText(), /Lokaler Vertrauensanker|Local trust anchor/);
-    await page.locator('[data-certificate="1"]').click();
+    await selectCertificate(1);
     assert.equal(await page.locator('#tab-chain').getAttribute('aria-selected'), 'true', 'Selection must stay in chain view');
     assert.match(await page.locator('#chain-preview').innerText(), /Example Issuing CA with a longer name/);
     assert.match(await page.locator('#chain-preview h2').innerText(), /Example Issuing CA with a longer name/);
@@ -207,13 +210,13 @@ try {
     await noOverflow('untrusted root details');
     assert.equal(await page.locator('.chain-list .has-issues').count(), 1);
     assert.equal(await page.locator('.chain-list .has-issues').getAttribute('data-certificate'), '2');
-    await page.locator('[data-certificate="0"]').click();
-    await page.locator('[data-certificate="1"]').click();
+    await selectCertificate(0);
+    await selectCertificate(1);
     assert.match(await page.locator('#chain-preview .eyebrow').innerText(), /Intermediate/);
     const roleColors = await page.locator('.chain-node .certificate-role-badge').evaluateAll(badges => badges.map(badge => getComputedStyle(badge).backgroundColor));
     assert.equal(new Set(roleColors).size, 3, 'Certificate roles have distinct colors');
     assert.equal(await page.locator('#chain-preview .certificate-role-badge').evaluate(badge => getComputedStyle(badge).backgroundColor), roleColors[1]);
-    await page.locator('[data-certificate="0"]').click();
+    await selectCertificate(0);
     assert.equal(await page.locator('#chain-preview .certificate-problems').count(), 0, 'Do not blame leaf for untrusted root');
     assert.equal(await page.locator('#chain-preview .certificate-neutral-note').count(), 1);
     await noOverflow('untrusted chain');

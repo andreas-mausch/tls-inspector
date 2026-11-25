@@ -120,11 +120,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 1px
 .certificate-facts .property dd { font-size: 0.75rem; }
 .detail-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; align-items: start; }
 .detail-section[open] { grid-column: 1 / -1; }
-.identity-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; padding-top: 0.75rem; }
+.identity-columns { display: grid; grid-template-columns: 1fr; gap: 1.5rem; padding-top: 1rem; }
+.identity-columns section + section { border-top: 1px solid #aaa69e; padding-top: 1rem; }
 .identity-columns section { min-width: 0; }
 .identity-columns h3, .domain-names h3 { font-size: 0.75rem; font-weight: normal; color: var(--navy); margin: 0 0 0.625rem; }
 .identity-attributes { margin: 0; }
-.identity-attributes > div { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: 0.75rem; padding: 0.3125rem 0; }
+.identity-attributes > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; padding: 0.5rem 0; }
 .identity-attributes dt { font-size: 0.6875rem; color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; min-width: 0; }
 .identity-attributes dd { margin: 0; font-size: 0.75rem; line-height: 1.6; overflow-wrap: anywhere; }
 .domain-names { margin-top: 0.875rem; border-top: 1px solid #e0ddd5; padding-top: 0.75rem; }
@@ -399,7 +400,7 @@ textarea { width: 100%; min-height: 8.125rem; resize: vertical; padding: 0.625re
   .detail-section > summary { min-height: 3.625rem; padding: 0.875rem; }
   .detail-groups { grid-template-columns: 1fr; }
   .identity-columns { grid-template-columns: 1fr; gap: 1rem; }
-  .identity-attributes > div { grid-template-columns: 5.9375rem minmax(0, 1fr); gap: 0.625rem; padding: 0.375rem 0; }
+  .identity-attributes > div { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; padding: 0.375rem 0; }
   .identity-attributes dt, .identity-attributes dd { font-size: 0.75rem; }
   .detail-section > summary small { display: none; }
   .detail-section > summary strong { font-size: 0.875rem; }
@@ -526,7 +527,7 @@ textarea { width: 100%; min-height: 8.125rem; resize: vertical; padding: 0.625re
   .section-content { padding: 0 0.625rem 0.5rem; }
   .data-rows > div { padding-block: 0.5rem; }
   .identity-columns { gap: 0.625rem; padding-top: 0.5rem; }
-  .identity-attributes > div { padding-block: 0.25rem; }
+  .identity-attributes > div { padding-block: 0.375rem; }
   .domain-names { margin-top: 0.625rem; padding-top: 0.5rem; }
   .certificate-problems, .affected-certificates { padding: 0.625rem; margin-bottom: 0.625rem; }
   .panel-actions { margin-top: 0.625rem; }
