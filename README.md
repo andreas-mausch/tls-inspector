@@ -96,3 +96,7 @@ additional authentication, access limits and outbound network restrictions.
 Run `npm test`. For browser checks, install Chromium with
 `npx playwright install chromium`, then run `npm run test:browser`.
 Planned improvements are listed in [TODO.md](TODO.md).
+
+## License
+
+Licensed under the [MIT License](LICENSE).
