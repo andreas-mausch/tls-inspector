@@ -16,7 +16,10 @@
     "playwright": "^1.65.1"
   },
   "dependencies": {
-    "koffi": "^3.3.8"
+    "cli-table3": "^0.6.5",
+    "koffi": "^3.3.8",
+    "string-width": "^9.0.0",
+    "wrap-ansi": "^10.0.2"
   },
   "allowScripts": {
     "koffi@3.3.8": true

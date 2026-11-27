@@ -22,6 +22,14 @@ node cli.js --help
 
 *CLI output excerpt (English); omitted certificate details are marked in the image.*
 
+Field labels and values share a consistent column across the entire
+certificate chain, with one field/value pair per line. Connection details
+are aligned separately. Longer values wrap with
+indented continuation lines. Output uses 80 columns when the terminal
+width is unavailable. Validated paths retain one certificate per line.
+Validity end dates are highlighted in yellow when at most 14 days remain,
+and in red after expiry. The warning alone does not fail certificate checks.
+
 Terminal output shows the result and error codes directly below the title. Each certificate shows its CN, SANs, serial number, source and findings; errors and affected validity dates appear in red. The successfully validated path follows the chain, with connection details at the end. `--verbose` adds the subject, fingerprint, EKU and policy OIDs. Colors are enabled only in terminals; `--no-color` and `NO_COLOR` disable them. Certificate fields are sanitized to remove terminal control characters. For machine-readable output, use `node cli.js … --json` directly so npm does not add extra lines.
 
 Exit codes: **0** for passed certificate checks (revocation status still unchecked), **1** for failed certificate checks, **2** for input, network or export errors. Available partial information is preserved after handshake failures. Exports do not overwrite existing files. By default, the same DNS/SSRF restrictions apply as on the web. Only the CLI can use `--allow-private` to allow internal domains, single-label hostnames, `localhost` and IP addresses; this uses the operating system resolver, including the hosts file. The web API provides no such override. Resolved addresses remain pinned and timeouts still apply. IP targets are checked against IP SANs and send no DNS SNI. OpenSSL library and CA bundle settings remain unchanged; `TLS_CA_FILE` can specify a bundle containing custom internal CAs.
