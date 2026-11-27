@@ -1,5 +1,7 @@
 # TLS Inspector
 
+![TLS Inspector showing successful certificate checks for github.com](docs/screenshots/github-com.webp)
+
 ## CLI
 
 The CLI uses the same inspection core as the web interface, without a running web server:
@@ -15,6 +17,10 @@ node cli.js 192.168.1.2 --allow-private
 node cli.js '[::1]:8443' --allow-private
 node cli.js --help
 ```
+
+![TLS Inspector CLI output excerpt showing successful certificate checks for github.com](docs/screenshots/github-com-cli.webp)
+
+*CLI output excerpt (English); omitted certificate details are marked in the image.*
 
 Terminal output shows the result and error codes directly below the title. Each certificate shows its CN, SANs, serial number, source and findings; errors and affected validity dates appear in red. The successfully validated path follows the chain, with connection details at the end. `--verbose` adds the subject, fingerprint, EKU and policy OIDs. Colors are enabled only in terminals; `--no-color` and `NO_COLOR` disable them. Certificate fields are sanitized to remove terminal control characters. For machine-readable output, use `node cli.js … --json` directly so npm does not add extra lines.
 
