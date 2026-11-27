@@ -1,37 +1,37 @@
-# Weiterentwicklung
+# Roadmap
 
-## 1. Sperrstatus prüfen
+## 1. Check revocation status
 
-- [ ] OCSP- und CRL-Unterstützung samt kryptografischer Antwortprüfung untersuchen.
-- [ ] Sperrstatus nach Anzeige der Zertifikatsdaten asynchron nachladen.
-- [ ] Zustände unterscheiden: nicht gesperrt, gesperrt, unbekannt und nicht geprüft.
-- [ ] Kurze Zeitlimits, Größenlimits und einen an die Antwortgültigkeit gebundenen Cache vorsehen.
-- [ ] Zertifikats-URLs gegen SSRF absichern; auch Redirects, DNS-Rebinding und private/reservierte Ziele berücksichtigen.
-- [ ] Timeouts, fehlende Endpunkte und ungültige Antworten niemals als „Nicht gesperrt“ behandeln.
-- [ ] Tests für widerrufene Zertifikate, ungültige/signierte Antworten und nicht erreichbare Dienste ergänzen.
+- [ ] Investigate OCSP and CRL support, including cryptographic response verification.
+- [ ] Load revocation status asynchronously after displaying certificate data.
+- [ ] Distinguish states: not revoked, revoked, unknown and not checked.
+- [ ] Use short timeouts, size limits and a cache tied to response validity.
+- [ ] Protect certificate URLs against SSRF, including redirects, DNS rebinding and private/reserved targets.
+- [ ] Never treat timeouts, missing endpoints or invalid responses as “Not revoked”.
+- [ ] Add tests for revoked certificates, invalid/signed responses and unreachable services.
 
-## 2. TLS-Fehler präziser erklären
+## 2. Explain TLS errors more precisely
 
-- [ ] Verfügbare Handshake-Nachrichten für bessere Diagnosen auswerten.
-- [ ] Vom Server gewählte TLS-Version auch bei Abbrüchen anzeigen, sofern nachweisbar.
-- [ ] Protokollkonflikte, schwache Schlüssel und fehlende gemeinsame Verfahren unterscheiden.
-- [ ] Fragmentierte Nachrichten und TLS-1.2-/TLS-1.3-Unterschiede testen.
-- [ ] Unbekannte Werte ausdrücklich unbekannt lassen; keine Versionen oder Schlüsselgrößen aus Domainnamen ableiten.
+- [ ] Evaluate available handshake messages for better diagnostics.
+- [ ] Show the server-selected TLS version even after a failed handshake, where verifiable.
+- [ ] Distinguish protocol conflicts, weak keys and the absence of shared algorithms.
+- [ ] Test fragmented messages and TLS 1.2/TLS 1.3 differences.
+- [ ] Keep unknown values explicitly unknown; never infer versions or key sizes from domain names.
 
-Ein ServerHello beschreibt die für einen Versuch gewählte Version, nicht alle unterstützten Versionen. Manche Server senden nur einen Fehler-Alert und nennen keine Version.
+A ServerHello describes the version selected for one attempt, not all supported versions. Some servers send only an error alert without specifying a version.
 
-## 3. Kompakte Begriffshilfen
+## 3. Compact terminology help
 
-- [ ] Kurze, bei Bedarf aufrufbare Erklärungen für SAN, Cipher Suite, Truststore und Cross-Signing ergänzen.
-- [ ] Deutsch und Englisch unterstützen; Hilfen tastaturbedienbar und mobil nutzbar gestalten.
-- [ ] Rolle, Herkunft, Truststore-Zugehörigkeit und Kettenvertrauen weiterhin getrennt erklären.
-- [ ] Die Oberfläche kompakt halten, ohne zusätzliche dauerhafte Textblöcke.
+- [ ] Add short, on-demand explanations for SAN, cipher suites, trust stores and cross-signing.
+- [ ] Support German and English; make help keyboard-accessible and usable on mobile devices.
+- [ ] Continue explaining role, source, trust store membership and chain trust separately.
+- [ ] Keep the interface compact without additional permanent text blocks.
 
-## Übergreifende Anforderungen
+## Cross-cutting requirements
 
-- [ ] DNS-Pinning, Sperren privater/reservierter Ziele, Zeit-/Anfragelimits und mindestens TLS 1.2 beibehalten.
-- [ ] Keine umfassende Gültigkeits- oder Sicherheitsgarantie aus Teilprüfungen ableiten.
-- [ ] Neue Funktionen mit Unit-/Integrationstests und Browserchecks für beide Sprachen und mobile Layouts absichern.
-- [ ] README und Hilfetexte bei Änderungen an Prüfumfang oder Datenherkunft aktualisieren.
+- [ ] Retain DNS pinning, blocking of private/reserved targets, time/request limits and a minimum of TLS 1.2.
+- [ ] Do not infer comprehensive validity or security guarantees from partial checks.
+- [ ] Cover new features with unit/integration tests and browser checks for both languages and mobile layouts.
+- [ ] Update the README and help text when the scope of checks or data sources change.
 
-Empfohlener nächster Schritt: Sperrstatusprüfung untersuchen. Sie bleibt die wichtigste fachliche Lücke, benötigt aber eine eigene abgesicherte Netzwerk- und Validierungslogik.
+Recommended next step: investigate revocation checking. It remains the most important functional gap, but requires its own secured networking and validation logic.

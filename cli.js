@@ -12,7 +12,7 @@ const help = `TLS Inspector — CLI
 
   --lang de|en          Sprache / language (default: de)
   --json               Maschinenlesbare Ausgabe / JSON output
-  --verbose            Zusätzliche Zertifikatsdetails / certificate details
+  --verbose            Additional certificate details
   --no-color           Keine ANSI-Farben / no ANSI colors
   --allow-private      Interne Domains/IPs erlauben / allow local targets
   --export-chain FILE  Gesendete Serverkette als PEM / server chain PEM

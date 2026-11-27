@@ -47,7 +47,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && assets[url.pathname]) {
     const [file, contentType] = assets[url.pathname];
     try { const content = await readFile(new URL(`./public/${file}`, import.meta.url)); res.setHeader('Content-Type', contentType); res.end(content); }
-    catch { res.writeHead(500); res.end('Datei nicht verfügbar.'); }
+    catch { res.writeHead(500); res.end('File unavailable.'); }
     return;
   }
   res.writeHead(404); res.end('Nicht gefunden');
