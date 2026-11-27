@@ -1,5 +1,12 @@
 # TLS Inspector
 
+Inspect TLS certificates and connection details from your browser or
+terminal. View certificate chains, identity information and trust checks
+in a Windows 2000-inspired web interface or a compact CLI.
+
+This is a small experimental project I built for fun and exploration,
+not a production-ready security tool.
+
 ![TLS Inspector showing successful certificate checks for github.com](docs/screenshots/github-com.webp)
 
 ## CLI
