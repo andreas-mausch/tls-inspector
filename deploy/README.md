@@ -31,7 +31,8 @@ by container name.
 |---|---|
 | `/opt/tls-inspector` | Source checkout (no `node_modules`, no `.git`) |
 | `/etc/caddy/Caddyfile` | Live proxy config — copy of `deploy/Caddyfile` |
-| `deploy/Caddyfile` | Source of truth for the proxy config |
+| `/etc/caddy/caddy.env` | `SITE_ADDRESS=<hostname>` — the only place the site hostname is recorded on the server; never committed |
+| `deploy/Caddyfile` | Source of truth for the proxy config (hostname-free template, expanded via `{$SITE_ADDRESS}`) |
 | `deploy/Dockerfile.caddy` | Caddy build with the `mholt/caddy-ratelimit` module |
 | Containers `tls-inspector`, `caddy` | Both `restart: unless-stopped` |
 | Volumes `caddy_data`, `caddy_config` | Persist certificates across container rebuilds |
@@ -43,6 +44,7 @@ else, see the main `Dockerfile`):
 
 ```sh
 mkdir -p /opt/tls-inspector /etc/caddy
+echo 'SITE_ADDRESS=<your hostname>' > /etc/caddy/caddy.env
 # Copy the repo contents (without node_modules and .git) to /opt/tls-inspector, then:
 docker network create web
 cd /opt/tls-inspector
@@ -52,7 +54,7 @@ docker run -d --name tls-inspector --restart unless-stopped \
 cp deploy/Caddyfile /etc/caddy/Caddyfile
 docker build -f deploy/Dockerfile.caddy -t tls-inspector-proxy .
 docker run -d --name caddy --restart unless-stopped \
-  -p 80:80 -p 443:443 \
+  -p 80:80 -p 443:443 --env-file /etc/caddy/caddy.env \
   -v caddy_data:/data -v caddy_config:/config \
   -v /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro \
   --network web tls-inspector-proxy
@@ -83,6 +85,7 @@ tar -C . --exclude=node_modules --exclude=.git -cz . \
   && docker build -q -f deploy/Dockerfile.caddy -t tls-inspector-proxy . \
   && docker rm -f caddy \
   && docker run -d --name caddy --restart unless-stopped -p 80:80 -p 443:443 \
+  --env-file /etc/caddy/caddy.env \
   -v caddy_data:/data -v caddy_config:/config \
   -v /etc/caddy/Caddyfile:/etc/caddy/Caddyfile:ro --network web tls-inspector-proxy'
 ```
