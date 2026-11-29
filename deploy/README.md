@@ -66,10 +66,10 @@ certificate automatically.
 
 ## Redeploy
 
-App changes (build context excludes `.git` and `node_modules`):
+App changes (build context excludes `.git`, `node_modules` and `.opencode`):
 
 ```sh
-tar -C . --exclude=node_modules --exclude=.git -cz . \
+tar -C . --exclude=node_modules --exclude=.git --exclude=.opencode -cz . \
   | ssh <server> 'tar -C /opt/tls-inspector -xz && cd /opt/tls-inspector \
   && docker build -q -t tls-inspector . \
   && docker rm -f tls-inspector \
@@ -79,7 +79,7 @@ tar -C . --exclude=node_modules --exclude=.git -cz . \
 Proxy changes (Caddyfile or `deploy/Dockerfile.caddy` modified):
 
 ```sh
-tar -C . --exclude=node_modules --exclude=.git -cz . \
+tar -C . --exclude=node_modules --exclude=.git --exclude=.opencode -cz . \
   | ssh <server> 'tar -C /opt/tls-inspector -xz && cd /opt/tls-inspector \
   && cp deploy/Caddyfile /etc/caddy/Caddyfile \
   && docker build -q -f deploy/Dockerfile.caddy -t tls-inspector-proxy . \
