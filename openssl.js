@@ -7,8 +7,13 @@ import { isIP } from 'node:net';
 const names = process.platform === 'linux' ? ['libssl.so.3', 'libcrypto.so.3']
   : process.platform === 'darwin' ? ['libssl.3.dylib', 'libcrypto.3.dylib']
   : ['libssl-3-x64.dll', 'libcrypto-3-x64.dll'];
-const ssl = koffi.load(process.env.OPENSSL_SSL_LIBRARY || names[0]);
-const crypto = koffi.load(process.env.OPENSSL_CRYPTO_LIBRARY || names[1]);
+// deep: RTLD_DEEPBIND, because official Node images statically link OpenSSL and
+// export its symbols globally; without it the dynamic linker binds the system
+// libraries' internal references to Node's copy, silently mixing two OpenSSL
+// runtimes, which breaks TLS 1.2 ECDHE handshakes. The flag is Linux/FreeBSD
+// only and ignored elsewhere.
+const ssl = koffi.load(process.env.OPENSSL_SSL_LIBRARY || names[0], { deep: true });
+const crypto = koffi.load(process.env.OPENSSL_CRYPTO_LIBRARY || names[1], { deep: true });
 const bind = (lib, declarations) => Object.fromEntries(declarations.map(declaration => {
   const fn = lib.func(declaration);
   const head = declaration.slice(0, declaration.indexOf('('));
