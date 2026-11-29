@@ -10,6 +10,12 @@
 # part of stock Caddy. Build the proxy image with deploy/Dockerfile.caddy.
 
 {$SITE_ADDRESS} {
+	# All responses are served exclusively over HTTPS (plain HTTP receives
+	# a 308 redirect), so tell clients to stay on HTTPS for one year.
+	# includeSubDomains and preload are deliberately omitted: they apply to
+	# the whole DNS zone, and other services under this domain may not be
+	# HTTPS-only. Caddy does not send this header automatically.
+	header Strict-Transport-Security "max-age=31536000"
 	rate_limit {
 		zone api {
 			match {

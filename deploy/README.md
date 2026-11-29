@@ -121,3 +121,9 @@ domain can run TLS inspections from this server, limited only by the
 rate limit above. Private-network targets are blocked by the
 application itself. Review the security notes in the main README before
 changing this setup.
+
+Caddy sends `Strict-Transport-Security: max-age=31536000` on all HTTPS
+responses (Caddy does not add this header on its own; see
+`deploy/Caddyfile`). `includeSubDomains` and `preload` are deliberately
+omitted — they would force every service under the same DNS zone onto
+HTTPS.
