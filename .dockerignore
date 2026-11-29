@@ -1,0 +1,12 @@
+.git
+.gitignore
+docs
+node_modules
+scripts
+test
+*.pem
+Dockerfile
+docker-compose.yml
+README.md
+TODO.md
+LICENSE

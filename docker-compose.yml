@@ -1,0 +1,19 @@
+services:
+  tls-inspector:
+    build: .
+    image: tls-inspector
+    ports:
+      # Bound to localhost only: this is an experimental server without
+      # authentication, see the security notes in the README.
+      - "127.0.0.1:3000:3000"
+    environment:
+      # Optional: custom PEM CA bundle, e.g. including internal CAs.
+      # TLS_CA_FILE: /cas/internal-ca.pem
+      # Optional: explicit OpenSSL 3 library paths.
+      # OPENSSL_SSL_LIBRARY: /usr/lib/x86_64-linux-gnu/libssl.so.3
+      # OPENSSL_CRYPTO_LIBRARY: /usr/lib/x86_64-linux-gnu/libcrypto.so.3
+      {}
+    # Optional: mount additional CA certificates for TLS_CA_FILE.
+    # volumes:
+    #   - ./cas:/cas:ro
+    restart: unless-stopped

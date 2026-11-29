@@ -38,6 +38,23 @@ Open **http://127.0.0.1:3000**, enter a domain such as `github.com`, and
 select **Inspect**. You can also paste an HTTP/HTTPS URL or specify a port,
 such as `example.com:8443`.
 
+### Docker
+
+Alternatively, run the web UI in a container. The image includes the OpenSSL 3
+libraries and a CA bundle, so no host dependencies are needed:
+
+```sh
+docker compose up --build
+# or
+docker build -t tls-inspector .
+docker run --rm -p 127.0.0.1:3000:3000 tls-inspector
+```
+
+Then open **http://127.0.0.1:3000**. Configuration environment variables such
+as `TLS_CA_FILE` can be passed to `docker run -e` or set in
+`docker-compose.yml`. The compose file binds the port to localhost only; do
+not expose this experimental server publicly.
+
 ## CLI
 
 No running web server is needed:
