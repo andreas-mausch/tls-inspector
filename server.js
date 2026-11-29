@@ -34,9 +34,10 @@ const server = http.createServer(async (req, res) => {
     catch (error) { res.writeHead(400); res.end(JSON.stringify({ error: { code: error instanceof InspectionError ? error.code : 'CHECK_FAILED' }, durationMs: performance.now() - started, ...(error.partial ? { partial: error.partial } : {}) })); }
     return;
   }
-  if (req.method === 'GET' && assets[url.pathname]) {
+  if ((req.method === 'GET' || req.method === 'HEAD') && assets[url.pathname]) {
     const [file, contentType] = assets[url.pathname];
-    try { const content = await readFile(new URL(`./public/${file}`, import.meta.url)); res.setHeader('Content-Type', contentType); res.end(content); }
+    // Node suppresses the body on HEAD, but the declared Content-Length must still match GET.
+    try { const content = await readFile(new URL(`./public/${file}`, import.meta.url)); res.setHeader('Content-Type', contentType); res.setHeader('Content-Length', content.length); res.end(req.method === 'HEAD' ? undefined : content); }
     catch { res.writeHead(500); res.end('File unavailable.'); }
     return;
   }
