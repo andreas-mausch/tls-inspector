@@ -1,0 +1,9 @@
+# syntax=docker/dockerfile:1
+# Caddy with the rate limiting module used by deploy/Caddyfile.
+# Stock Caddy does not include http.handlers.rate_limit; xcaddy compiles
+# it into the binary. Base images are pinned to keep builds reproducible.
+FROM caddy:2.11.9-builder AS builder
+RUN xcaddy build v2.11.9 --with github.com/mholt/caddy-ratelimit
+
+FROM caddy:2.11.9
+COPY --from=builder /usr/bin/caddy /usr/bin/caddy

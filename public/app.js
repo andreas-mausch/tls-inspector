@@ -324,6 +324,8 @@ $('#check-form').addEventListener('submit', async event => {
   result = null; errorCode = null; durationMs = null; switchTab('general'); renderState();
   try {
     const response = await fetch(`/api/check?domain=${encodeURIComponent($('#domain').value.trim())}`, { signal: controller.signal });
+    // The reverse proxy's rate limit (429) has an empty body; map it before parsing.
+    if (response.status === 429) { if (request !== controller) return; errorCode = 'RATE_LIMITED'; return; }
     const data = await response.json();
     if (request !== controller) return;
     durationMs = typeof data.durationMs === 'number' && Number.isFinite(data.durationMs) && data.durationMs >= 0 ? data.durationMs : null;

@@ -1,0 +1,24 @@
+# TLS Inspector production proxy. The application container listens on
+# port 3000 of the internal Docker network "web" and is not exposed
+# publicly. Deploy this file to the server as /etc/caddy/Caddyfile.
+#
+# The site hostname is injected via the SITE_ADDRESS environment variable
+# (see the caddy.env file referenced by --env-file in deploy/README.md),
+# so this file contains no deployment-specific names.
+#
+# Rate limiting requires the mholt/caddy-ratelimit module, which is not
+# part of stock Caddy. Build the proxy image with deploy/Dockerfile.caddy.
+
+{$SITE_ADDRESS} {
+	rate_limit {
+		zone api {
+			match {
+				path /api/check
+			}
+			key    {remote_host}
+			events 20
+			window 1m
+		}
+	}
+	reverse_proxy tls-inspector:3000
+}

@@ -6,8 +6,7 @@ import { locales } from './public/i18n.js';
 
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || '127.0.0.1';
-let active = 0;
-const rates = new Map();
+// Rate limiting is enforced by the reverse proxy (see deploy/Caddyfile).
 
 const assets = { '/': ['index.html', 'text/html; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'] };
 assets['/favicon.svg'] = ['favicon.svg', 'image/svg+xml'];
@@ -27,21 +26,12 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/check') {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
-    const ip = req.socket.remoteAddress;
-    const now = Date.now();
-    for (const [key, value] of rates) if (now - value.start > 60000) rates.delete(key);
-    const rate = rates.get(ip) || { start: now, count: 0 };
-    rate.count++;
-    rates.set(ip, rate);
-    if (active >= 8 || rate.count > 20) { res.writeHead(429); res.end(JSON.stringify({ error: { code: 'RATE_LIMITED' } })); return; }
-    active++;
     const started = performance.now();
     try {
       const result = await inspect(normalizeTarget(url.searchParams.get('domain')));
       res.end(JSON.stringify({ ...result, durationMs: performance.now() - started }));
     }
     catch (error) { res.writeHead(400); res.end(JSON.stringify({ error: { code: error instanceof InspectionError ? error.code : 'CHECK_FAILED' }, durationMs: performance.now() - started, ...(error.partial ? { partial: error.partial } : {}) })); }
-    finally { active--; }
     return;
   }
   if (req.method === 'GET' && assets[url.pathname]) {

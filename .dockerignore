@@ -8,6 +8,7 @@ test
 *.pem
 Dockerfile
 docker-compose.yml
+deploy/
 README.md
 TODO.md
 LICENSE

@@ -107,6 +107,8 @@ to the OpenSSL 3 shared libraries.
 
 Run locally. Do not expose this experimental server publicly without
 additional authentication, access limits and outbound network restrictions.
+For the production setup (Caddy with TLS and rate limiting) and redeploy
+commands, see [deploy/README.md](deploy/README.md).
 
 ## Tests and roadmap
 
