@@ -23,21 +23,28 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   const url = new URL(req.url, 'http://localhost');
-  if (req.method === 'GET' && url.pathname === '/api/check') {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    if (url.pathname === '/api/check' || assets[url.pathname]) { res.setHeader('Allow', 'GET, HEAD'); res.writeHead(405); res.end('Methode nicht erlaubt'); }
+    else { res.writeHead(404); res.end('Nicht gefunden'); }
+    return;
+  }
+  // Node suppresses the body of HEAD responses but sends no Content-Length
+  // for them, so declare it explicitly; it must match the GET body.
+  if (url.pathname === '/api/check') {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     const started = performance.now();
     try {
       const result = await inspect(normalizeTarget(url.searchParams.get('domain')));
-      res.end(JSON.stringify({ ...result, durationMs: performance.now() - started }));
+      const body = JSON.stringify({ ...result, durationMs: performance.now() - started });
+      res.setHeader('Content-Length', Buffer.byteLength(body)); res.end(body);
     }
-    catch (error) { res.writeHead(400); res.end(JSON.stringify({ error: { code: error instanceof InspectionError ? error.code : 'CHECK_FAILED' }, durationMs: performance.now() - started, ...(error.partial ? { partial: error.partial } : {}) })); }
+    catch (error) { const body = JSON.stringify({ error: { code: error instanceof InspectionError ? error.code : 'CHECK_FAILED' }, durationMs: performance.now() - started, ...(error.partial ? { partial: error.partial } : {}) }); res.setHeader('Content-Length', Buffer.byteLength(body)); res.writeHead(400); res.end(body); }
     return;
   }
-  if ((req.method === 'GET' || req.method === 'HEAD') && assets[url.pathname]) {
+  if (assets[url.pathname]) {
     const [file, contentType] = assets[url.pathname];
-    // Node suppresses the body on HEAD, but the declared Content-Length must still match GET.
-    try { const content = await readFile(new URL(`./public/${file}`, import.meta.url)); res.setHeader('Content-Type', contentType); res.setHeader('Content-Length', content.length); res.end(req.method === 'HEAD' ? undefined : content); }
+    try { const content = await readFile(new URL(`./public/${file}`, import.meta.url)); res.setHeader('Content-Type', contentType); res.setHeader('Content-Length', content.length); res.end(content); }
     catch { res.writeHead(500); res.end('File unavailable.'); }
     return;
   }
